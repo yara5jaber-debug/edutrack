@@ -1,75 +1,34 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
-import CourseDetails from "@/components/courses/course-details";
-import CourseNotes from "@/components/courses/course-notes";
-import CourseEnrollmentButton from "@/components/courses/course-enrollment-button";
-
+import CoursesList from "@/components/courses/courses-list";
+import CoursesListSkeleton from "@/components/courses/courses-list-skeleton";
+import PageHeader from "@/components/shared/page-header";
 import { getCurrentUser } from "@/lib/current-user";
-import { getCourseById } from "@/services/course-service";
-
-type CoursePageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
 
 export const metadata: Metadata = {
-  title: "Course details",
+  title: "Courses",
 };
 
-export default async function CoursePage({
-  params,
-}: CoursePageProps) {
+export default async function CoursesPage() {
   const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  const { id } = await params;
-  const course = await getCourseById(id);
-
-  if (!course) {
-    notFound();
-  }
-
   return (
-    <div className="space-y-8">
-      <section
-        aria-labelledby="course-enrollment-heading"
-        className="rounded-2xl border border-border bg-surface p-5 sm:p-6"
-      >
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2
-              id="course-enrollment-heading"
-              className="text-lg font-semibold text-foreground"
-            >
-              Add this course to your learning library
-            </h2>
-
-            <p className="mt-2 text-sm leading-7 text-muted">
-              Enroll to include this course in My courses and your
-              dashboard.
-            </p>
-          </div>
-
-          <div className="shrink-0">
-            <CourseEnrollmentButton
-              userId={user.id}
-              courseId={course.id}
-            />
-          </div>
-        </div>
-      </section>
-
-      <CourseDetails courseId={course.id} />
-
-      <CourseNotes
-        courseId={course.id}
-        userId={user.id}
+    <div>
+      <PageHeader
+        eyebrow="Learning library"
+        title="Explore courses"
+        description="Discover your next skill and keep moving toward your learning goals."
       />
+
+      <Suspense fallback={<CoursesListSkeleton />}>
+        <CoursesList userId={user.id} />
+      </Suspense>
     </div>
   );
 }
