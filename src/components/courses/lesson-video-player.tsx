@@ -15,7 +15,9 @@ export default function LessonVideoPlayer({
   lesson,
 }: LessonVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+
   const [hasError, setHasError] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   const playbackSpeed = usePlaybackSpeed();
 
@@ -35,8 +37,15 @@ export default function LessonVideoPlayer({
   }, [playbackSpeed]);
 
   function retryVideo() {
+    const video = videoRef.current;
+
+    if (!video) {
+      return;
+    }
+
     setHasError(false);
-    videoRef.current?.load();
+    setIsReady(false);
+    video.load();
   }
 
   function restartVideo() {
@@ -53,7 +62,7 @@ export default function LessonVideoPlayer({
   return (
     <section
       aria-labelledby="selected-lesson-title"
-      className="overflow-hidden rounded-2xl border border-border bg-surface"
+      className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
     >
       <video
         ref={videoRef}
@@ -62,12 +71,19 @@ export default function LessonVideoPlayer({
         playsInline
         preload="metadata"
         aria-label={lesson.title}
-        onError={() => setHasError(true)}
+        onError={() => {
+          setHasError(true);
+          setIsReady(false);
+        }}
+        onEmptied={() => setIsReady(false)}
         onLoadedMetadata={(event) => {
           event.currentTarget.defaultPlaybackRate = playbackSpeed;
           event.currentTarget.playbackRate = playbackSpeed;
+
+          setHasError(false);
+          setIsReady(true);
         }}
-        className="aspect-video w-full bg-black"
+        className="aspect-video w-full bg-black object-contain"
       >
         Your browser does not support video playback.
       </video>
@@ -75,16 +91,21 @@ export default function LessonVideoPlayer({
       {hasError && (
         <div
           role="alert"
-          className="border-b border-border bg-red-50 p-4"
+          className="border-b border-red-200 bg-red-50 p-5"
         >
-          <p className="text-sm text-red-700">
-            We could not load this video. Please try again.
+          <h3 className="text-sm font-semibold text-red-800">
+            Video is unavailable
+          </h3>
+
+          <p className="mt-2 text-sm leading-6 text-red-700">
+            We could not load this video. Check your connection
+            and try again.
           </p>
 
           <button
             type="button"
             onClick={retryVideo}
-            className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="mt-4 min-h-11 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Retry video
           </button>
@@ -92,42 +113,79 @@ export default function LessonVideoPlayer({
       )}
 
       <div className="p-5 sm:p-6">
-        <p className="text-sm font-medium text-primary">
-          {lesson.module}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            {lesson.module}
+          </span>
+
+          <span className="rounded-full bg-background px-3 py-1 text-xs font-medium text-muted">
+            {lesson.duration} min
+          </span>
+
+          {lesson.completed && (
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+              Completed
+            </span>
+          )}
+        </div>
+
+        <p className="mt-5 text-xs font-medium uppercase tracking-widest text-muted">
+          Lesson {lesson.order}
         </p>
 
-        <h2
+        <h3
           id="selected-lesson-title"
-          className="mt-2 break-words text-xl font-semibold text-foreground"
+          className="mt-2 wrap-break-word text-xl font-semibold leading-8 text-foreground sm:text-2xl"
         >
-          {lesson.order}. {lesson.title}
-        </h2>
+          {lesson.title}
+        </h3>
 
-        <p className="mt-3 text-sm leading-7 text-muted">
+        <p className="mt-3 wrap-break-word text-sm leading-7 text-muted">
           {lesson.description}
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted">
-            Preferred playback speed: {playbackSpeed}×
-          </p>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+          <div>
+            <p className="text-xs text-muted">
+              Preferred playback speed
+            </p>
+
+            <p className="mt-1 text-sm font-semibold text-foreground">
+              {playbackSpeed}x
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={restartVideo}
-            disabled={hasError}
-            className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+            disabled={!isReady || hasError}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors enabled:hover:border-primary/40 enabled:hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4 shrink-0"
+            >
+              <path d="M3 11a9 9 0 1 1 2.5 7" />
+              <path d="M3 4v7h7" />
+            </svg>
+
             Start from beginning
           </button>
         </div>
 
-        <p className="mt-3 text-xs leading-6 text-muted">
-          Playback position is saved on this browser when storage
-          is available.
+        <p className="mt-4 text-xs leading-6 text-muted">
+          Your playback position is saved in this browser when
+          storage is available.
         </p>
 
-        <div className="mt-5">
+        <div className="mt-5 border-t border-border pt-5">
           <CompleteLessonButton lesson={lesson} />
         </div>
       </div>

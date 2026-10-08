@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 
 import ProfileDetails from "@/components/profile/profile-details";
 import ProfileEditForm from "@/components/profile/profile-edit-form";
-import { getCurrentUser } from "@/lib/current-user";
 import PageHeader from "@/components/shared/page-header";
+import { getCurrentUser } from "@/lib/current-user";
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -22,12 +22,13 @@ export default async function ProfilePage() {
       <PageHeader
         eyebrow="Your account"
         title="My profile"
-        description="Manage your personal information and keep your learning profile up to date."
+        description="Manage your personal information and make yourself at home."
       />
 
       <ProfileDetails user={user} />
 
       <ProfileEditForm
+        key={user.id}
         userId={user.id}
         fullName={user.fullName}
       />

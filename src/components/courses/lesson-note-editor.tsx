@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 
 import {
   useDeleteNote,
@@ -14,14 +14,21 @@ type LessonNoteEditorProps = {
   note: Note | null;
 };
 
+const MAX_NOTE_LENGTH = 5000;
+
 const secondaryButtonClassName =
-  "rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+  "min-h-11 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function LessonNoteEditor({
   userId,
   lessonId,
   note,
 }: LessonNoteEditorProps) {
+  const editorId = useId();
+  const counterId = `${editorId}-counter`;
+  const errorId = `${editorId}-error`;
+  const confirmationId = `${editorId}-confirmation`;
+
   const [content, setContent] = useState(note?.content ?? "");
   const [validationError, setValidationError] = useState("");
   const [showDeleteConfirmation, setShowDeleteConfirmation] =
@@ -54,8 +61,10 @@ export default function LessonNoteEditor({
       return;
     }
 
-    if (trimmedContent.length > 5000) {
-      setValidationError("Maximum note length is 5000 characters.");
+    if (trimmedContent.length > MAX_NOTE_LENGTH) {
+      setValidationError(
+        `Maximum note length is ${MAX_NOTE_LENGTH} characters.`,
+      );
       return;
     }
 
@@ -86,25 +95,38 @@ export default function LessonNoteEditor({
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="mt-5 space-y-4"
+      aria-busy={isBusy}
+      className="mt-6 space-y-4"
     >
       <div>
-        <label
-          htmlFor="lesson-note"
-          className="block text-sm font-medium text-foreground"
-        >
-          Your note
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor={editorId}
+            className="text-sm font-medium text-foreground"
+          >
+            Your note
+          </label>
+
+          <span className="text-xs text-muted">
+            {hasChanges
+              ? "Unsaved changes"
+              : note
+                ? "Saved note"
+                : "No saved note yet"}
+          </span>
+        </div>
 
         <textarea
-          id="lesson-note"
+          id={editorId}
           value={content}
-          rows={6}
-          maxLength={5000}
+          rows={7}
+          maxLength={MAX_NOTE_LENGTH}
           readOnly={isBusy}
           aria-invalid={Boolean(validationError)}
           aria-describedby={
-            validationError ? "lesson-note-error" : undefined
+            validationError
+              ? `${counterId} ${errorId}`
+              : counterId
           }
           onChange={(event) => {
             setContent(event.target.value);
@@ -113,54 +135,55 @@ export default function LessonNoteEditor({
             saveMutation.reset();
             deleteMutation.reset();
           }}
-          placeholder="Write the key ideas you want to remember..."
-          className="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-7 text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-invalid:border-red-500"
+          placeholder="Write key ideas, examples, or questions to revisit..."
+          className="mt-3 min-h-48 w-full resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm leading-7 text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-invalid:border-red-500 read-only:opacity-70"
         />
 
-        <p className="mt-2 text-xs text-muted">
-          {content.length} / 5000 characters
+        <p
+          id={counterId}
+          className="mt-2 text-right text-xs text-muted tabular-nums"
+        >
+          {content.length} / {MAX_NOTE_LENGTH} characters
         </p>
       </div>
 
       {validationError && (
         <p
-          id="lesson-note-error"
+          id={errorId}
           role="alert"
-          className="text-sm text-red-600"
+          className="text-sm text-red-700"
         >
           {validationError}
         </p>
       )}
 
-      {saveMutation.isError && (
-        <p role="alert" className="text-sm text-red-600">
-          We could not save your note. Please try again.
+      {(saveMutation.isError || deleteMutation.isError) && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"
+        >
+          {saveMutation.isError
+            ? "We could not save your note. Please try again."
+            : "We could not delete your note. Please try again."}
         </p>
       )}
 
-      {deleteMutation.isError && (
-        <p role="alert" className="text-sm text-red-600">
-          We could not delete your note. Please try again.
+      {(saveMutation.isSuccess || deleteMutation.isSuccess) && (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-700"
+        >
+          {saveMutation.isSuccess
+            ? "Your note has been saved."
+            : "Your note has been deleted."}
         </p>
       )}
 
-      {saveMutation.isSuccess && (
-        <p role="status" className="text-sm text-emerald-700">
-          Your note has been saved.
-        </p>
-      )}
-
-      {deleteMutation.isSuccess && (
-        <p role="status" className="text-sm text-emerald-700">
-          Your note has been deleted.
-        </p>
-      )}
-
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 border-t border-border pt-5">
         <button
           type="submit"
           disabled={isBusy || !hasChanges}
-          className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saveMutation.isPending ? "Saving..." : "Save note"}
         </button>
@@ -170,13 +193,14 @@ export default function LessonNoteEditor({
             type="button"
             disabled={isBusy}
             aria-expanded={showDeleteConfirmation}
-            aria-controls="delete-note-confirmation"
+            aria-controls={confirmationId}
             onClick={() => {
               setShowDeleteConfirmation(true);
+              setValidationError("");
               saveMutation.reset();
               deleteMutation.reset();
             }}
-            className="rounded-xl border border-red-200 px-4 py-3 text-sm font-medium text-red-700 enabled:hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-60"
+            className="min-h-11 rounded-xl border border-red-200 px-4 py-3 text-sm font-medium text-red-700 transition-colors enabled:hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Delete note
           </button>
@@ -185,12 +209,16 @@ export default function LessonNoteEditor({
 
       {showDeleteConfirmation && note && (
         <div
-          id="delete-note-confirmation"
+          id={confirmationId}
           className="rounded-xl border border-red-200 bg-red-50 p-4"
         >
-          <p className="text-sm leading-6 text-red-700">
-            Delete this note? The saved note will be removed,
-            and any unsaved edits in this editor will be cleared.
+          <h4 className="text-sm font-semibold text-red-800">
+            Delete this note?
+          </h4>
+
+          <p className="mt-2 text-sm leading-6 text-red-700">
+            The saved note will be removed, and any unsaved edits
+            in this editor will be cleared.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-3">
@@ -198,7 +226,7 @@ export default function LessonNoteEditor({
               type="button"
               disabled={isBusy}
               onClick={handleDelete}
-              className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white enabled:hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-red-600 px-4 py-3 text-sm font-medium text-white enabled:hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {deleteMutation.isPending
                 ? "Deleting..."

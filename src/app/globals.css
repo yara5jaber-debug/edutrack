@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f6f8fc;
+  --foreground: #172033;
 
   --surface: #ffffff;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --muted: #596980;
+  --border: #e1e7f0;
 
   --primary: #4f46e5;
   --primary-hover: #4338ca;
@@ -33,4 +33,28 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+::selection {
+  background: #e0e7ff;
+  color: #312e81;
+}
+
+@layer components {
+  .learning-card {
+    box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .learning-card {
+      transition:
+        box-shadow 180ms ease,
+        transform 180ms ease;
+    }
+
+    .learning-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgb(15 23 42 / 7%);
+    }
+  }
 }

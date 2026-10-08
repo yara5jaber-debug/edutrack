@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -16,6 +16,14 @@ type AssignmentSubmissionFormProps = {
   initialSubmission: Submission | null;
 };
 
+function formatExtension(extension: string) {
+  return extension.startsWith(".") ? extension : `.${extension}`;
+}
+
+function formatFileSize(bytes: number) {
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default function AssignmentSubmissionForm({
   assignment,
   userId,
@@ -23,6 +31,12 @@ export default function AssignmentSubmissionForm({
 }: AssignmentSubmissionFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const formId = useId();
+
+  const filesId = `${formId}-files`;
+  const filesHelpId = `${formId}-files-help`;
+  const commentId = `${formId}-comment`;
+  const commentHelpId = `${formId}-comment-help`;
 
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState(
@@ -36,6 +50,12 @@ export default function AssignmentSubmissionForm({
 
   const fieldsLocked =
     isSubmitting || Boolean(savedSubmission) || isDone;
+
+  const displayedFiles = savedSubmission?.files ?? files;
+
+  const acceptedTypes = assignment.acceptedFileTypes.map(
+    formatExtension,
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +116,7 @@ export default function AssignmentSubmissionForm({
       setError(
         submission
           ? "Your submission was saved, but the assignment status could not be updated. Retry the status update."
-          : "We could not confirm your submission. Please check your connection and refresh to check the submission history before retrying.",
+          : "We could not confirm your submission. Check your connection and refresh to check the submission history before retrying.",
       );
     } finally {
       setIsSubmitting(false);
@@ -106,139 +126,184 @@ export default function AssignmentSubmissionForm({
   return (
     <section
       aria-labelledby="submit-assignment-heading"
-      className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
+      className="overflow-hidden rounded-2xl border border-border bg-surface"
     >
-      <h2
-        id="submit-assignment-heading"
-        className="text-xl font-semibold text-foreground"
-      >
-        Submit assignment
-      </h2>
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+          Share your work
+        </p>
 
-      <p className="mt-2 text-sm leading-6 text-muted">
-        Demo submission: file names, sizes, and types are saved.
-        File contents are not uploaded.
-      </p>
+        <h2
+          id="submit-assignment-heading"
+          className="mt-2 text-xl font-semibold text-foreground"
+        >
+          Submit assignment
+        </h2>
+
+        <p className="mt-3 text-sm leading-7 text-muted">
+          Demo submission: only file names, sizes, and types are
+          saved. File contents are not uploaded.
+        </p>
+      </div>
 
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="mt-6 space-y-5"
+        aria-busy={isSubmitting}
+        className="space-y-5 p-5 sm:p-6"
       >
-        <fieldset disabled={fieldsLocked} className="space-y-5">
+        <fieldset
+          disabled={fieldsLocked}
+          className="min-w-0 space-y-6"
+        >
           <legend className="sr-only">
             Submission files and comment
           </legend>
 
-          <div>
+          <div className="rounded-xl border border-dashed border-border bg-background p-4 sm:p-5">
             <label
-              htmlFor="assignment-files"
-              className="block text-sm font-medium text-foreground"
+              htmlFor={filesId}
+              className="block text-sm font-semibold text-foreground"
             >
-              Select files
+              Select your files
             </label>
 
             <input
-              id="assignment-files"
+              id={filesId}
               type="file"
               multiple={assignment.maxFiles > 1}
-              accept={assignment.acceptedFileTypes
-                .map((extension) => `.${extension}`)
-                .join(",")}
-              aria-describedby="assignment-files-help"
+              accept={acceptedTypes.join(",")}
+              aria-describedby={filesHelpId}
               onChange={(event) => {
                 setFiles(Array.from(event.target.files ?? []));
                 setError("");
               }}
-              className="mt-2 block w-full rounded-xl border border-border p-3 text-sm text-muted file:mr-4 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:font-medium file:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="mt-3 block w-full min-w-0 rounded-xl border border-border bg-surface p-3 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
             />
 
-            <p
-              id="assignment-files-help"
-              className="mt-2 text-xs leading-6 text-muted"
+            <div
+              id={filesHelpId}
+              className="mt-3 space-y-1 text-xs leading-6 text-muted"
             >
-              Up to {assignment.maxFiles} files,{" "}
-              {assignment.maxFileSizeMb} MB per file.
-              Accepted:{" "}
-              {assignment.acceptedFileTypes
-                .map((extension) => `.${extension}`)
-                .join(", ")}
-            </p>
+              <p>
+                Up to {assignment.maxFiles}{" "}
+                {assignment.maxFiles === 1 ? "file" : "files"},
+                {" "}{assignment.maxFileSizeMb} MB per file.
+              </p>
 
-            {files.length > 0 && (
-              <ul
-                aria-label="Selected files"
-                className="mt-3 space-y-2"
-              >
-                {files.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className="break-all rounded-lg bg-background p-3 text-sm text-muted"
-                  >
-                    {file.name}
-                    {" · "}
-                    {(file.size / (1024 * 1024)).toFixed(2)} MB
-                  </li>
-                ))}
-              </ul>
-            )}
+              <p className="wrap-break-word">
+                Accepted types: {acceptedTypes.join(", ")}
+              </p>
+            </div>
           </div>
 
           <div>
-            <label
-              htmlFor="assignment-comment"
-              className="block text-sm font-medium text-foreground"
-            >
-              Comment (optional)
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor={commentId}
+                className="text-sm font-medium text-foreground"
+              >
+                Comment
+              </label>
+
+              <span className="text-xs text-muted">Optional</span>
+            </div>
 
             <textarea
-              id="assignment-comment"
+              id={commentId}
               value={comment}
               maxLength={2000}
-              rows={4}
+              rows={5}
+              aria-describedby={commentHelpId}
               onChange={(event) => {
                 setComment(event.target.value);
                 setError("");
               }}
-              placeholder="Add a note about your work..."
-              className="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+              placeholder="Explain your approach or add a note about your work..."
+              className="mt-3 w-full resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm leading-7 text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60"
             />
+
+            <p
+              id={commentHelpId}
+              className="mt-2 text-right text-xs text-muted tabular-nums"
+            >
+              {comment.length} / 2000 characters
+            </p>
           </div>
         </fieldset>
 
+        {displayedFiles.length > 0 && (
+          <section aria-labelledby={`${formId}-files-heading`}>
+            <h3
+              id={`${formId}-files-heading`}
+              className="text-sm font-semibold text-foreground"
+            >
+              {savedSubmission ? "Saved files" : "Selected files"}
+              {" "}({displayedFiles.length})
+            </h3>
+
+            <ul className="mt-3 space-y-2">
+              {displayedFiles.map((file, index) => (
+                <li
+                  key={`${file.name}-${index}`}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-4"
+                >
+                  <span className="min-w-0 flex-1 wrap-anywhere text-sm font-medium text-foreground">
+                    {file.name}
+                  </span>
+
+                  <span className="shrink-0 text-xs text-muted tabular-nums">
+                    {formatFileSize(file.size)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {savedSubmission && !isDone && (
-          <p role="status" className="text-sm text-muted">
-            Submission saved. Only the assignment status remains
-            to be updated.
+          <p
+            role="status"
+            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800"
+          >
+            Your submission is saved. Only the assignment status
+            remains to be updated.
           </p>
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"
+          >
             {error}
           </p>
         )}
 
         {isDone && (
-          <p role="status" className="text-sm text-emerald-700">
+          <p
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-700"
+          >
             Your demo submission has been saved successfully.
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting || isDone}
-          className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSubmitting
-            ? "Saving..."
-            : isDone
-              ? "Submitted"
-              : savedSubmission
-                ? "Retry status update"
-                : "Submit demo"}
-        </button>
+        <div className="border-t border-border pt-5">
+          <button
+            type="submit"
+            disabled={isSubmitting || isDone}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {isSubmitting
+              ? "Saving..."
+              : isDone
+                ? "Submitted"
+                : savedSubmission
+                  ? "Retry status update"
+                  : "Submit demo"}
+          </button>
+        </div>
       </form>
     </section>
   );

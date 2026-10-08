@@ -56,8 +56,7 @@ const monthTitleFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 const navigationButtonClassName =
-  "rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40";
-
+  "min-h-11 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40";
 export default function CalendarAgenda({
   userId,
   initialMonth,

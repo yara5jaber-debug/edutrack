@@ -43,7 +43,7 @@ export default function DashboardOverview({
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="mt-4 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+          className="mt-4 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isFetching ? "Trying again..." : "Try again"}
         </button>
@@ -69,7 +69,7 @@ export default function DashboardOverview({
             >
               <div className="h-4 w-28 rounded bg-border/60" />
               <div className="h-10 w-16 rounded bg-border/60" />
-              <div className="h-4 w-36 rounded bg-border/60" />
+              <div className="h-4 w-3/4 rounded bg-border/60" />
             </div>
           ))}
         </div>
@@ -129,13 +129,13 @@ export default function DashboardOverview({
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className={`rounded-2xl border border-border border-t-4 bg-surface p-5 sm:p-6 ${stat.accent}`}
+            className={`learning-card min-w-0 rounded-2xl border border-border border-t-4 bg-surface p-5 sm:p-6 ${stat.accent}`}
           >
             <dt className="text-sm font-medium text-muted">
               {stat.label}
             </dt>
 
-            <dd className="mt-3 text-4xl font-bold tracking-tight text-foreground">
+            <dd className="mt-3 text-4xl font-bold tracking-tight text-foreground tabular-nums">
               {stat.value}
             </dd>
 
@@ -164,7 +164,7 @@ export default function DashboardOverview({
                 Continue your learning
               </h2>
 
-              <p className="mt-2 break-words text-sm leading-7 text-muted">
+              <p className="mt-2 wrap-break-word text-sm leading-7 text-muted">
                 {suggestedCourse.course.title}
               </p>
             </div>
@@ -190,7 +190,11 @@ export default function DashboardOverview({
             </h2>
 
             <p className="mt-2 text-sm text-muted">
-              {activeCourses.length} courses still in progress
+              {activeCourses.length === 0
+                ? "No courses currently in progress"
+                : `${activeCourses.length} ${
+                    activeCourses.length === 1 ? "course" : "courses"
+                  } still in progress`}
             </p>
           </div>
 
@@ -224,7 +228,7 @@ export default function DashboardOverview({
           <ul className="mt-5 grid gap-5 lg:grid-cols-2">
             {coursesWithProgress.map((item) => (
               <li key={item.course.id} className="min-w-0">
-                <article className="flex h-full flex-col rounded-2xl border border-border bg-surface p-5 sm:p-6">
+                <article className="learning-card flex h-full flex-col rounded-2xl border border-border bg-surface p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                       {item.course.category}
@@ -241,7 +245,7 @@ export default function DashboardOverview({
                     </span>
                   </div>
 
-                  <h3 className="mt-4 break-words text-lg font-semibold leading-7 text-foreground">
+                  <h3 className="mt-4 wrap-break-word text-lg font-semibold leading-7 text-foreground">
                     <Link
                       href={`/courses/${encodeURIComponent(item.course.id)}`}
                       className={`rounded transition-colors hover:text-primary ${linkFocusClassName}`}

@@ -12,6 +12,9 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Hebron",
 });
 
+const focusClassName =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
+
 export default function AssignmentDetails({
   assignment,
 }: AssignmentDetailsProps) {
@@ -21,15 +24,32 @@ export default function AssignmentDetails({
     <div className="space-y-6">
       <Link
         href="/assignments"
-        className="inline-block text-sm font-medium text-primary hover:underline"
+        className={`inline-flex items-center gap-2 rounded text-sm font-medium text-primary hover:underline ${focusClassName}`}
       >
-        ← Back to assignments
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4"
+        >
+          <path d="M19 12H5m6-6-6 6 6 6" />
+        </svg>
+
+        Back to assignments
       </Link>
 
-      <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-3">
+      <section
+        aria-labelledby="assignment-title"
+        className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`rounded-full px-3 py-1 text-xs font-medium ${
+            className={`rounded-full px-3 py-1.5 text-xs font-medium ${
               isCompleted
                 ? "bg-emerald-50 text-emerald-700"
                 : "bg-amber-50 text-amber-700"
@@ -38,99 +58,126 @@ export default function AssignmentDetails({
             {isCompleted ? "Completed" : "Pending"}
           </span>
 
-          <span className="text-sm text-muted">
+          <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
             {assignment.points} points
           </span>
         </div>
 
-        <h1 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
+        <h1
+          id="assignment-title"
+          className="mt-5 wrap-break-word text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+        >
           {assignment.title}
         </h1>
 
-        <p className="mt-4 leading-7 text-muted">
+        <p className="mt-4 wrap-break-word whitespace-pre-line text-sm leading-7 text-muted">
           {assignment.description}
         </p>
 
-        <p className="mt-5 text-sm text-muted">
-          Submission deadline:{" "}
-          <time dateTime={assignment.dueDate}>
-            {dateFormatter.format(new Date(assignment.dueDate))}
-          </time>
-        </p>
-
-        <Link
-          href={`/courses/${encodeURIComponent(assignment.courseId)}`}
-          className="mt-5 inline-block text-sm font-medium text-primary hover:underline"
-        >
-          Open related course →
-        </Link>
-      </section>
-
-      <section
-        aria-labelledby="requirements-heading"
-        className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
-      >
-        <h2
-          id="requirements-heading"
-          className="text-xl font-semibold text-foreground"
-        >
-          Requirements
-        </h2>
-
-        <ul className="mt-5 list-disc space-y-3 pl-5 text-sm leading-7 text-muted marker:text-primary">
-          {assignment.requirements.map((requirement, index) => (
-            <li key={`${assignment.id}-${index}`}>
-              {requirement}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        aria-labelledby="submission-guidelines-heading"
-        className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
-      >
-        <h2
-          id="submission-guidelines-heading"
-          className="text-xl font-semibold text-foreground"
-        >
-          Submission guidelines
-        </h2>
-
-        <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-3">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-5 border-t border-border pt-5">
           <div>
-            <dt className="text-muted">
-              Accepted file types
-            </dt>
+            <p className="text-xs font-medium text-muted">
+              Submission deadline
+            </p>
 
-            <dd className="mt-2 font-medium text-foreground">
-              {assignment.acceptedFileTypes
-                .map((type) => `.${type}`)
-                .join(", ")}
-            </dd>
+            <p className="mt-2 text-sm font-semibold text-foreground">
+              <time dateTime={assignment.dueDate}>
+                {dateFormatter.format(new Date(assignment.dueDate))}
+              </time>
+            </p>
+
+            <p className="mt-1 text-xs leading-6 text-muted">
+              Times are shown in the Palestine time zone.
+            </p>
           </div>
 
-          <div>
-            <dt className="text-muted">
-              Maximum files
-            </dt>
-
-            <dd className="mt-2 font-medium text-foreground">
-              {assignment.maxFiles}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="text-muted">
-              Maximum size per file
-            </dt>
-
-            <dd className="mt-2 font-medium text-foreground">
-              {assignment.maxFileSizeMb} MB
-            </dd>
-          </div>
-        </dl>
+          <Link
+            href={`/courses/${encodeURIComponent(assignment.courseId)}`}
+            className={`inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5 ${focusClassName}`}
+          >
+            Open related course
+          </Link>
+        </div>
       </section>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section
+          aria-labelledby="assignment-requirements-heading"
+          className="min-w-0 rounded-2xl border border-border bg-surface p-6"
+        >
+          <h2
+            id="assignment-requirements-heading"
+            className="text-xl font-semibold text-foreground"
+          >
+            What you need to submit
+          </h2>
+
+          {assignment.requirements.length > 0 ? (
+            <ol className="mt-5 list-decimal space-y-4 pl-5 text-sm leading-7 text-muted marker:font-semibold marker:text-primary">
+              {assignment.requirements.map((requirement, index) => (
+                <li
+                  key={`${assignment.id}-${index}`}
+                  className="wrap-break-word pl-1"
+                >
+                  {requirement}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-4 text-sm leading-7 text-muted">
+              Follow the instructions in the assignment description.
+            </p>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="submission-guidelines-heading"
+          className="min-w-0 rounded-2xl border border-border bg-surface p-6"
+        >
+          <h2
+            id="submission-guidelines-heading"
+            className="text-lg font-semibold text-foreground"
+          >
+            File guidelines
+          </h2>
+
+          <dl className="mt-5 space-y-5">
+            <div>
+              <dt className="text-xs text-muted">
+                Accepted file types
+              </dt>
+
+              <dd className="mt-2 wrap-break-word text-sm font-medium text-foreground">
+                {assignment.acceptedFileTypes
+                  .map((type) =>
+                    type.startsWith(".") ? type : `.${type}`,
+                  )
+                  .join(", ")}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs text-muted">
+                Maximum number of files
+              </dt>
+
+              <dd className="mt-2 text-sm font-medium text-foreground">
+                {assignment.maxFiles}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs text-muted">
+                Maximum size per file
+              </dt>
+
+              <dd className="mt-2 text-sm font-medium text-foreground">
+                {assignment.maxFileSizeMb} MB
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
     </div>
   );
 }

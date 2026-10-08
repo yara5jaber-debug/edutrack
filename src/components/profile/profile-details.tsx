@@ -7,84 +7,93 @@ type ProfileDetailsProps = {
 export default function ProfileDetails({
   user,
 }: ProfileDetailsProps) {
-  const initials = user.fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join("")
-    .toUpperCase();
+  const initials =
+    user.fullName
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0))
+      .join("")
+      .toUpperCase() || "U";
 
   const accountDetails = [
-    {
-      label: "Full name",
-      value: user.fullName,
-    },
-    {
-      label: "Email address",
-      value: user.email,
-    },
-    {
-      label: "Account role",
-      value: user.role,
-    },
+    { label: "Full name", value: user.fullName },
+    { label: "Email address", value: user.email },
+    { label: "Account role", value: user.role },
   ];
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       <section
         aria-labelledby="profile-name"
-        className="rounded-2xl border border-border bg-surface p-6 text-center"
+        className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
       >
         <div
           aria-hidden="true"
-          className="mx-auto flex size-24 items-center justify-center rounded-full bg-primary/10 text-3xl font-semibold text-primary"
-        >
-          {initials}
+          className="h-24 bg-linear-to-br from-primary/20 via-primary/10 to-blue-50"
+        />
+
+        <div className="px-6 pb-7 text-center">
+          <div
+            aria-hidden="true"
+            className="relative mx-auto -mt-12 flex size-24 items-center justify-center rounded-2xl border-4 border-surface bg-primary text-3xl font-semibold text-primary-foreground shadow-sm"
+          >
+            {initials}
+          </div>
+
+          <h2
+            id="profile-name"
+            className="mt-5 wrap-anywhere text-xl font-semibold text-foreground"
+          >
+            {user.fullName}
+          </h2>
+
+          <p className="mt-2 wrap-anywhere text-sm leading-6 text-muted">
+            {user.email}
+          </p>
+
+          <span className="mt-4 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-semibold capitalize text-primary">
+            {user.role}
+          </span>
+
+          <p className="mt-6 border-t border-border pt-5 text-xs leading-6 text-muted">
+            One lesson closer to your goals.
+          </p>
         </div>
-
-        <h2
-          id="profile-name"
-          className="mt-5 text-xl font-semibold text-foreground"
-        >
-          {user.fullName}
-        </h2>
-
-        <p className="mt-2 break-words text-sm text-muted">
-          {user.email}
-        </p>
-
-        <span className="mt-4 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-medium capitalize text-primary">
-          {user.role}
-        </span>
       </section>
 
       <section
         aria-labelledby="account-details-heading"
-        className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
+        className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
       >
-        <h2
-          id="account-details-heading"
-          className="text-xl font-semibold text-foreground"
-        >
-          Account details
-        </h2>
+        <header className="border-b border-border p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Account overview
+          </p>
 
-        <p className="mt-2 text-sm leading-6 text-muted">
-          Your current account information.
-        </p>
+          <h2
+            id="account-details-heading"
+            className="mt-2 text-xl font-semibold text-foreground"
+          >
+            Personal information
+          </h2>
 
-        <dl className="mt-6 divide-y divide-border">
+          <p className="mt-2 text-sm leading-7 text-muted">
+            The details associated with your EduTrack account.
+          </p>
+        </header>
+
+        <dl className="divide-y divide-border px-5 sm:px-6">
           {accountDetails.map((detail) => (
             <div
               key={detail.label}
-              className="grid gap-2 py-5 first:pt-0 last:pb-0 sm:grid-cols-[160px_minmax(0,1fr)]"
+              className="grid gap-2 py-5 sm:grid-cols-[160px_minmax(0,1fr)]"
             >
               <dt className="text-sm text-muted">
                 {detail.label}
               </dt>
 
-              <dd className="break-words text-sm font-medium text-foreground">
+              <dd className="min-w-0 wrap-anywhere text-sm font-semibold text-foreground">
                 {detail.value}
               </dd>
             </div>
