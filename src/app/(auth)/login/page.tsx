@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import LoginForm from "@/components/auth/login-form";
@@ -33,6 +34,16 @@ export default async function LoginPage() {
       </p>
 
       <LoginForm />
+
+      <p className="mt-6 text-center text-sm text-muted">
+        Don&apos;t have an account?{" "}
+        <Link
+          href="/signup"
+          className="rounded font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        >
+          Create account
+        </Link>
+      </p>
     </section>
   );
 }
