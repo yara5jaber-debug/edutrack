@@ -40,12 +40,28 @@ body {
   color: #312e81;
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer components {
   .learning-card {
     box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .page-enter {
+      animation: page-enter 220ms ease-out;
+    }
+
     .learning-card {
       transition:
         box-shadow 180ms ease,
