@@ -10,9 +10,12 @@ export function useDashboard(userId: string) {
   const coursesQuery = useCourses();
   const enrollmentsQuery = useEnrollments(userId);
 
+  const userEnrollments = (enrollmentsQuery.data ?? []).filter(
+    (enrollment) => enrollment.userId === userId,
+  );
+
   const enrolledIds = new Set(
-    enrollmentsQuery.data?.map((enrollment) => enrollment.courseId) ??
-      [],
+    userEnrollments.map((enrollment) => enrollment.courseId),
   );
 
   const enrolledCourses = (coursesQuery.data ?? []).filter(
@@ -29,8 +32,18 @@ export function useDashboard(userId: string) {
   const coursesWithProgress = enrolledCourses.map((course, index) => {
     const lessons = lessonQueries[index]?.data ?? [];
 
+    const enrollment = userEnrollments.find(
+      (item) => item.courseId === course.id,
+    );
+
+    const completedLessonIds = new Set(
+      (enrollment?.completedLessons ?? []).map(
+        (item) => item.lessonId,
+      ),
+    );
+
     const completedCount = lessons.filter(
-      (lesson) => lesson.completed,
+      (lesson) => completedLessonIds.has(lesson.id),
     ).length;
 
     return {

@@ -63,7 +63,10 @@ export default async function CoursePage({
         </div>
       </section>
 
-      <CourseDetails courseId={course.id} />
+      <CourseDetails
+        courseId={course.id}
+        userId={user.id}
+      />
 
       <CourseNotes
         courseId={course.id}

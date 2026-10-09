@@ -11,6 +11,7 @@ import { useCourse } from "@/hooks/use-course";
 
 type CourseDetailsProps = {
   courseId: string;
+  userId: string;
 };
 
 const backLinkClassName =
@@ -40,6 +41,7 @@ function BackToCourses() {
 
 export default function CourseDetails({
   courseId,
+  userId,
 }: CourseDetailsProps) {
   const {
     data: course,
@@ -189,7 +191,10 @@ export default function CourseDetails({
             </p>
           }
         >
-          <CourseLessons courseId={course.id} />
+          <CourseLessons
+            courseId={course.id}
+            userId={userId}
+          />
         </Suspense>
       </section>
 

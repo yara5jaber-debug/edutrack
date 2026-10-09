@@ -4,10 +4,11 @@ import { useSearchParams } from "next/navigation";
 
 import CourseProgress from "@/components/courses/course-progress";
 import LessonVideoPlayer from "@/components/courses/lesson-video-player";
-import { useLessons } from "@/hooks/use-lessons";
+import { useUserLessons } from "@/hooks/use-user-lessons";
 
 type CourseLessonsProps = {
   courseId: string;
+  userId: string;
 };
 
 const navigationButtonClassName =
@@ -15,6 +16,7 @@ const navigationButtonClassName =
 
 export default function CourseLessons({
   courseId,
+  userId,
 }: CourseLessonsProps) {
   const searchParams = useSearchParams();
 
@@ -24,7 +26,7 @@ export default function CourseLessons({
     isError,
     isFetching,
     refetch,
-  } = useLessons(courseId);
+  } = useUserLessons(courseId, userId);
 
   if (isError) {
     return (
@@ -141,8 +143,9 @@ export default function CourseLessons({
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
           <LessonVideoPlayer
-            key={`${selectedLesson.id}-${selectedLesson.videoUrl}`}
+            key={`${userId}-${selectedLesson.id}-${selectedLesson.videoUrl}`}
             lesson={selectedLesson}
+            userId={userId}
           />
 
           <nav
