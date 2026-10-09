@@ -1,23 +1,22 @@
 "use client";
 
-import { saveDemoSession } from "@/lib/auth-session";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { ApiError } from "@/lib/api";
+import { ApiError, ApiTimeoutError } from "@/lib/api";
+import { saveDemoSession } from "@/lib/auth-session";
 import {
   loginSchema,
   type LoginFormValues,
 } from "@/lib/validations/auth";
 import {
-  loginUser,
   InvalidCredentialsError,
+  loginUser,
 } from "@/services/auth-service";
 
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [feedback, setFeedback] = useState("");
 
   const {
     register,
@@ -36,7 +35,6 @@ export default function LoginForm() {
   });
 
   function clearFeedback() {
-    setFeedback("");
     clearErrors("root");
   }
 
@@ -50,12 +48,15 @@ export default function LoginForm() {
       });
 
       saveDemoSession(user.id, values.remember);
-        window.location.replace("/dashboard");
-        } catch (error) {
+      window.location.replace("/dashboard");
+    } catch (error) {
       let message = "Unable to sign in. Please try again.";
 
       if (error instanceof InvalidCredentialsError) {
         message = error.message;
+      } else if (error instanceof ApiTimeoutError) {
+        message =
+          "The server took too long to respond. Please try again.";
       } else if (error instanceof ApiError) {
         message =
           "The server could not complete your request. Try again.";
@@ -72,7 +73,7 @@ export default function LoginForm() {
   }
 
   const inputClassName =
-    "mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-invalid:border-red-500 aria-invalid:focus-visible:ring-red-500/20 disabled:opacity-60";
+    "mt-2 min-h-11 w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-invalid:border-red-500 aria-invalid:focus-visible:ring-red-500/20 disabled:opacity-60";
 
   return (
     <form
@@ -86,7 +87,9 @@ export default function LoginForm() {
         disabled={isSubmitting}
         className="min-w-0 space-y-5"
       >
-        <legend className="sr-only">Sign in to EduTrack</legend>
+        <legend className="sr-only">
+          Sign in to EduTrack
+        </legend>
 
         <div>
           <label
@@ -101,6 +104,8 @@ export default function LoginForm() {
             id="email"
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
             placeholder="you@example.com"
             required
             aria-invalid={Boolean(errors.email)}
@@ -135,6 +140,7 @@ export default function LoginForm() {
               id="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              spellCheck={false}
               placeholder="Enter your password"
               required
               aria-invalid={Boolean(errors.password)}
@@ -149,9 +155,8 @@ export default function LoginForm() {
               onClick={() =>
                 setShowPassword((previous) => !previous)
               }
-              aria-label={
-                showPassword ? "Hide password" : "Show password"
-              }
+              aria-label="Show password"
+              aria-pressed={showPassword}
               aria-controls="password"
               className="absolute inset-y-0 right-3 mt-2 rounded-md px-2 text-xs font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
@@ -179,7 +184,7 @@ export default function LoginForm() {
           Remember me
         </label>
 
-        {errors.root && (
+        {errors.root?.message && (
           <p
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
@@ -191,20 +196,11 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Signing in..." : "Sign in"}
         </button>
       </fieldset>
-
-      {feedback && (
-        <p
-          role="status"
-          className="mt-5 rounded-xl border border-border bg-surface p-3 text-sm leading-6 text-muted"
-        >
-          {feedback}
-        </p>
-      )}
     </form>
   );
 }

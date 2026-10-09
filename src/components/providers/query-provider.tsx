@@ -6,6 +6,8 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 
+import { ApiError } from "@/lib/api";
+
 type QueryProviderProps = {
   children: ReactNode;
 };
@@ -19,7 +21,26 @@ export default function QueryProvider({
         defaultOptions: {
           queries: {
             staleTime: 60_000,
-            retry: 1,
+
+            retry: (failureCount, error) => {
+              if (failureCount >= 1) {
+                return false;
+              }
+
+              if (error instanceof ApiError) {
+                return (
+                  error.status === 408 ||
+                  error.status === 429 ||
+                  error.status >= 500
+                );
+              }
+
+              return error instanceof TypeError;
+            },
+          },
+
+          mutations: {
+            retry: false,
           },
         },
       }),

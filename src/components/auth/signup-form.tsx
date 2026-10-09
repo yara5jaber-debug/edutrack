@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { ApiError } from "@/lib/api";
-import {
+import { ApiError, ApiTimeoutError } from "@/lib/api";import {
   signupSchema,
   type SignupFormValues,
 } from "@/lib/validations/auth";
@@ -90,13 +89,16 @@ export default function SignupForm() {
       let message =
         "We could not create your account. Please try again.";
 
-      if (error instanceof ApiError) {
+        if (error instanceof ApiTimeoutError) {
         message =
-          "The server could not complete your request. Please try again.";
-      } else if (error instanceof TypeError) {
+            "The server took too long to respond. Your account may have been created. Try signing in before submitting again.";
+        } else if (error instanceof ApiError) {
         message =
-          "Unable to reach the server. Check your connection.";
-      }
+            "The server could not complete your request. Please try again.";
+        } else if (error instanceof TypeError) {
+        message =
+            "Unable to reach the server. Check your connection.";
+        }
 
       setError("root", {
         type: "server",
