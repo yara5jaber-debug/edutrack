@@ -2,7 +2,7 @@
 
 A learning platform built with Next.js and TypeScript as a frontend training project.
 
-Users can explore courses, watch lessons, track progress, write notes, view assignments, and manage their learning schedule.
+Users can explore courses, watch lessons, track their progress, write notes, view assignments, and manage their learning schedule.
 
 ## Features
 
@@ -10,8 +10,9 @@ Users can explore courses, watch lessons, track progress, write notes, view assi
 - Dashboard with learning progress and upcoming activities.
 - Course search, filtering, sorting, and enrollment.
 - Course details, lesson navigation, and video playback.
-- Lesson completion tracking.
-- Playback speed preferences and browser-based video resume.
+- Per-user lesson completion stored on course enrollments.
+- Playback speed preferences.
+- Video resume positions stored separately for each account in the current browser.
 - Lesson notes with create, update, and delete actions.
 - Assignment details and submission history.
 - Calendar with month navigation and day selection.
@@ -95,6 +96,18 @@ The `(auth)` route group contains authentication pages.
 
 The `(app)` route group contains the learning platform pages.
 
+## Learning Progress
+
+Lesson completion is stored in the `completedLessons` field of the user's course enrollment.
+
+Course pages and dashboard statistics calculate progress using those enrollment records.
+
+The shared lesson records provide lesson content and ordering. Their legacy completion fields are not used for per-user progress.
+
+Video resume positions use browser storage keys containing the user ID, lesson ID, and video URL.
+
+Resume positions are local to the current browser and do not synchronize across devices.
+
 ## API Handling
 
 The shared API helper handles HTTP errors, request timeouts, and invalid JSON responses.
@@ -111,14 +124,16 @@ This project demonstrates frontend workflows using a mock API.
 - Passwords are stored as plain text in the mock API.
 - The demo session does not provide secure authentication or authorization.
 - Use test credentials only.
-- Lesson completion is stored on shared lesson records, rather than separately for each user.
+- Per-user progress is separated in the data model, but access is not protected by server-side authorization.
+- Concurrent progress updates from multiple tabs can overwrite one another because the completed-lessons array is updated as a whole.
 - Assignment submissions store file metadata; file contents are not uploaded.
-- Playback speed and resume positions are stored in the current browser.
+- Playback speed is a browser-wide preference.
+- Video resume positions are separated by account within the current browser.
+- Browser storage may be unavailable or cleared.
 - Duplicate-email checks are client-side and cannot prevent concurrent registrations.
 - Data persistence depends on the API hosting configuration.
 
-A production application would require secure backend authentication,
-server-side authorization, per-user progress, and file storage.
+A production application would require secure backend authentication, server-side authorization, concurrency-safe progress updates, and file storage.
 
 ## Deployment
 
@@ -129,4 +144,5 @@ Configure `NEXT_PUBLIC_API_URL` in the deployment environment before building.
 ## Project Background
 
 EduTrack started as a mentor-guided recreation of a reference learning platform.
+
 The interface and interactions were later adjusted as part of the learning process.
