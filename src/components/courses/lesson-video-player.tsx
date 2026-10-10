@@ -1,115 +1,199 @@
 "use client";
 
-import { useEnrollments } from "@/hooks/use-enrollments";
-import { useCompleteUserLesson } from "@/hooks/use-user-lessons";
+import { useEffect, useRef, useState } from "react";
+
+import CompleteLessonButton from "@/components/courses/complete-lesson-button";
+import { usePlaybackSpeed } from "@/hooks/use-playback-speed";
+import { useVideoResume } from "@/hooks/use-video-resume";
 import type { Lesson } from "@/types/lesson";
 
-type CompleteLessonButtonProps = {
+type LessonVideoPlayerProps = {
   lesson: Lesson;
   userId: string;
 };
 
-export default function CompleteLessonButton({
+export default function LessonVideoPlayer({
   lesson,
   userId,
-}: CompleteLessonButtonProps) {
-  const enrollmentsQuery = useEnrollments(userId);
+}: LessonVideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [hasError, setHasError] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
-  const {
-    mutate,
-    isPending,
-    isError,
-  } = useCompleteUserLesson(lesson.courseId, userId);
+  const playbackSpeed = usePlaybackSpeed();
 
-  if (enrollmentsQuery.isError) {
-    return (
-      <div role="alert" className="space-y-3">
-        <p className="text-sm text-red-700">
-          We could not check your enrollment.
-        </p>
+  useVideoResume({
+    videoRef,
+    userId,
+    lessonId: lesson.id,
+    videoUrl: lesson.videoUrl,
+  });
 
-        <button
-          type="button"
-          disabled={enrollmentsQuery.isFetching}
-          onClick={() => void enrollmentsQuery.refetch()}
-          className="min-h-11 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {enrollmentsQuery.isFetching
-            ? "Checking..."
-            : "Try again"}
-        </button>
-      </div>
-    );
-  }
+  useEffect(() => {
+    const video = videoRef.current;
 
-  if (enrollmentsQuery.isPending) {
-    return (
-      <p role="status" className="text-sm text-muted">
-        Checking enrollment...
-      </p>
-    );
-  }
+    if (video) {
+      video.defaultPlaybackRate = playbackSpeed;
+      video.playbackRate = playbackSpeed;
+    }
+  }, [playbackSpeed]);
 
-  const isEnrolled = enrollmentsQuery.data.some(
-    (enrollment) =>
-      enrollment.userId === userId &&
-      enrollment.courseId === lesson.courseId,
-  );
+  function retryVideo() {
+    const video = videoRef.current;
 
-  if (!isEnrolled) {
-    return (
-      <p className="rounded-xl border border-border bg-background p-4 text-sm leading-7 text-muted">
-        Enroll using the button at the top of this page to save
-        your lesson progress.
-      </p>
-    );
-  }
-
-  function handleComplete() {
-    if (lesson.completed || isPending) {
+    if (!video) {
       return;
     }
 
-    const url = new URL(window.location.href);
-    url.searchParams.set("lesson", lesson.id);
+    setHasError(false);
+    setIsReady(false);
+    video.load();
+  }
 
-    window.history.replaceState(null, "", url.toString());
+  function restartVideo() {
+    const video = videoRef.current;
 
-    mutate(lesson.id);
+    if (!video || video.readyState < 1 || video.error) {
+      return;
+    }
+
+    video.pause();
+    video.currentTime = 0;
   }
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={handleComplete}
-        disabled={lesson.completed || isPending}
-        className="min-h-11 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+    <section
+      aria-labelledby="selected-lesson-title"
+      className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
+    >
+      <video
+        ref={videoRef}
+        src={lesson.videoUrl}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={lesson.title}
+        onError={() => {
+          setHasError(true);
+          setIsReady(false);
+        }}
+        onEmptied={() => setIsReady(false)}
+        onLoadedMetadata={(event) => {
+          event.currentTarget.defaultPlaybackRate = playbackSpeed;
+          event.currentTarget.playbackRate = playbackSpeed;
+
+          setHasError(false);
+          setIsReady(true);
+        }}
+        className="aspect-video w-full bg-black object-contain"
       >
-        {lesson.completed
-          ? "Lesson completed"
-          : isPending
-            ? "Saving..."
-            : "Mark as completed"}
-      </button>
+        Your browser does not support video playback.
+      </video>
 
-      {isPending && (
-        <p role="status" className="text-sm text-muted">
-          Saving your progress...
-        </p>
+      {hasError && (
+        <div
+          role="alert"
+          className="border-b border-red-200 bg-red-50 p-5"
+        >
+          <h3 className="text-sm font-semibold text-red-800">
+            Video is unavailable
+          </h3>
+
+          <p className="mt-2 text-sm leading-6 text-red-700">
+            We could not load this video. Check your connection
+            and try again.
+          </p>
+
+          <button
+            type="button"
+            onClick={retryVideo}
+            className="mt-4 min-h-11 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Retry video
+          </button>
+        </div>
       )}
 
-      {lesson.completed && (
-        <p role="status" className="text-sm text-emerald-700">
-          This lesson is completed on your account.
-        </p>
-      )}
+      <div className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            {lesson.module}
+          </span>
 
-      {isError && (
-        <p role="alert" className="text-sm text-red-700">
-          We could not save your progress. Please try again.
+          <span className="rounded-full bg-background px-3 py-1 text-xs font-medium text-muted">
+            {lesson.duration} min
+          </span>
+
+          {lesson.completed && (
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+              Completed
+            </span>
+          )}
+        </div>
+
+        <p className="mt-5 text-xs font-medium uppercase tracking-widest text-muted">
+          Lesson {lesson.order}
         </p>
-      )}
-    </div>
+
+        <h3
+          id="selected-lesson-title"
+          className="mt-2 wrap-break-word text-xl font-semibold leading-8 text-foreground sm:text-2xl"
+        >
+          {lesson.title}
+        </h3>
+
+        <p className="mt-3 wrap-break-word text-sm leading-7 text-muted">
+          {lesson.description}
+        </p>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+          <div>
+            <p className="text-xs text-muted">
+              Preferred playback speed
+            </p>
+
+            <p className="mt-1 text-sm font-semibold text-foreground">
+              {playbackSpeed}x
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={restartVideo}
+            disabled={!isReady || hasError}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors enabled:hover:border-primary/40 enabled:hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4 shrink-0"
+            >
+              <path d="M3 11a9 9 0 1 1 2.5 7" />
+              <path d="M3 4v7h7" />
+            </svg>
+
+            Start from beginning
+          </button>
+        </div>
+
+        <p className="mt-4 text-xs leading-6 text-muted">
+          Your playback position is saved separately for your
+          account in this browser when storage is available.
+        </p>
+
+        <div className="mt-5 border-t border-border pt-5">
+          <CompleteLessonButton
+            lesson={lesson}
+            userId={userId}
+          />
+        </div>
+      </div>
+    </section>
   );
 }

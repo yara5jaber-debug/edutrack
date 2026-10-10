@@ -4,24 +4,27 @@ import { useEffect, type RefObject } from "react";
 
 type UseVideoResumeOptions = {
   videoRef: RefObject<HTMLVideoElement | null>;
+  userId: string;
   lessonId: string;
   videoUrl: string;
 };
 
 export function useVideoResume({
   videoRef,
+  userId,
   lessonId,
   videoUrl,
 }: UseVideoResumeOptions) {
   const storageKey =
-    `edutrack_video_position:${encodeURIComponent(lessonId)}` +
+    `edutrack_video_position:${encodeURIComponent(userId)}` +
+    `:${encodeURIComponent(lessonId)}` +
     `:${encodeURIComponent(videoUrl)}`;
 
   useEffect(() => {
     const currentVideo = videoRef.current;
 
-    if (!currentVideo) {
-    return;
+    if (!currentVideo || !userId) {
+      return;
     }
 
     const video: HTMLVideoElement = currentVideo;
@@ -33,7 +36,7 @@ export function useVideoResume({
       try {
         window.localStorage.removeItem(storageKey);
       } catch {
-        // Playback can continue when browser storage is unavailable.
+        // Playback continues when storage is unavailable.
       }
     }
 
@@ -61,9 +64,10 @@ export function useVideoResume({
           video.currentTime = savedPosition;
         } else {
           clearPosition();
+          video.currentTime = 0;
         }
       } catch {
-        // Start normally if the saved position cannot be restored.
+        // Start normally if the position cannot be restored.
       }
 
       isReady = true;
@@ -93,7 +97,7 @@ export function useVideoResume({
 
         lastSavedAt = Date.now();
       } catch {
-        // Storage failure should not interrupt the lesson.
+        // Storage failure does not interrupt playback.
       }
     }
 
@@ -146,5 +150,5 @@ export function useVideoResume({
         handleVisibilityChange,
       );
     };
-  }, [videoRef, storageKey]);
+  }, [videoRef, userId, storageKey]);
 }
