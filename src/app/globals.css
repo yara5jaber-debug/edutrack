@@ -1,15 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f8fc;
-  --foreground: #172033;
+  color-scheme: dark;
+
+  --background: #0b1020;
+  --foreground: #e2e8f0;
+
+  --surface: #111827;
+  --sidebar: #070c16;
+  --muted: #94a3b8;
+  --border: #202b42;
+
+  --primary: #8885ff;
+  --primary-hover: #9b97ff;
+  --primary-foreground: #0b1020;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f8fafc;
+  --foreground: #0f172a;
 
   --surface: #ffffff;
-  --muted: #596980;
-  --border: #e1e7f0;
+  --sidebar: #111827;
+  --muted: #64748b;
+  --border: #e2e8f0;
 
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
   --primary-foreground: #ffffff;
 }
 
@@ -18,6 +37,7 @@
   --color-foreground: var(--foreground);
 
   --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
   --color-muted: var(--muted);
   --color-border: var(--border);
 
@@ -29,15 +49,33 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  min-height: 100%;
+}
+
 body {
+  min-height: 100%;
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+
 ::selection {
-  background: #e0e7ff;
-  color: #312e81;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 @keyframes page-enter {
@@ -54,7 +92,7 @@ body {
 
 @layer components {
   .learning-card {
-    box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -70,7 +108,7 @@ body {
 
     .learning-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgb(15 23 42 / 7%);
+      box-shadow: 0 10px 24px rgb(0 0 0 / 14%);
     }
   }
 }

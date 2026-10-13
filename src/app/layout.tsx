@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
-import QueryProvider from "@/components/providers/query-provider";
+import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+
+import QueryProvider from "@/components/providers/query-provider";
+import ThemeProvider from "@/components/providers/theme-provider";
+
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,15 +26,24 @@ export const metadata: Metadata = {
     "Manage your courses, track your progress, and organize your learning.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+type RootLayoutProps = {
+  children: ReactNode;
+};
+
+export default function RootLayout({
+  children,
+}: RootLayoutProps) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-  <QueryProvider>{children}</QueryProvider>
-</body>
+      <body className="flex min-h-full flex-col">
+        <ThemeProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

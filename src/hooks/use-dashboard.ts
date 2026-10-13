@@ -29,36 +29,71 @@ export function useDashboard(userId: string) {
     })),
   });
 
-  const coursesWithProgress = enrolledCourses.map((course, index) => {
-    const lessons = lessonQueries[index]?.data ?? [];
+  const coursesWithProgress = enrolledCourses.map(
+    (course, index) => {
+      const lessons = lessonQueries[index]?.data ?? [];
 
-    const enrollment = userEnrollments.find(
-      (item) => item.courseId === course.id,
-    );
+      const enrollment = userEnrollments.find(
+        (item) => item.courseId === course.id,
+      );
 
-    const completedLessonIds = new Set(
-      (enrollment?.completedLessons ?? []).map(
-        (item) => item.lessonId,
-      ),
-    );
+      const completedLessonIds = new Set(
+        (enrollment?.completedLessons ?? []).map(
+          (item) => item.lessonId,
+        ),
+      );
 
-    const completedCount = lessons.filter(
-      (lesson) => completedLessonIds.has(lesson.id),
-    ).length;
+      const completedCount = lessons.filter(
+        (lesson) => completedLessonIds.has(lesson.id),
+      ).length;
 
-    return {
-      course,
-      totalLessons: lessons.length,
-      completedCount,
-      isCompleted:
-        lessons.length > 0 && completedCount === lessons.length,
-    };
-  });
+      const totalLessons = lessons.length;
+
+      const nextLesson =
+        lessons.find(
+          (lesson) => !completedLessonIds.has(lesson.id),
+        ) ?? null;
+
+      const progress =
+        totalLessons > 0
+          ? Math.round((completedCount / totalLessons) * 100)
+          : 0;
+
+      return {
+        course,
+        totalLessons,
+        completedCount,
+        progress,
+        nextLesson,
+        isCompleted:
+          totalLessons > 0 && completedCount === totalLessons,
+      };
+    },
+  );
+
+  const activeCourses = coursesWithProgress.filter(
+    (item) => !item.isCompleted && item.nextLesson !== null,
+  );
+
+  const suggestedCourse =
+    activeCourses.find((item) => item.completedCount > 0) ??
+    activeCourses[0] ??
+    null;
 
   const completedLessons = coursesWithProgress.reduce(
     (total, item) => total + item.completedCount,
     0,
   );
+
+  const totalLessons = coursesWithProgress.reduce(
+    (total, item) => total + item.totalLessons,
+    0,
+  );
+
+  const overallProgress =
+    totalLessons > 0
+      ? Math.round((completedLessons / totalLessons) * 100)
+      : 0;
 
   const completedCourses = coursesWithProgress.filter(
     (item) => item.isCompleted,
@@ -74,8 +109,11 @@ export function useDashboard(userId: string) {
 
   return {
     coursesWithProgress,
+    suggestedCourse,
     completedLessons,
     completedCourses,
+    totalLessons,
+    overallProgress,
 
     isPending:
       coursesQuery.isPending ||
@@ -95,3 +133,6 @@ export function useDashboard(userId: string) {
     refetch,
   };
 }
+
+export type DashboardCourseProgress =
+  ReturnType<typeof useDashboard>["coursesWithProgress"][number];

@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import DashboardDate from "@/components/dashboard/dashboard-date";
 import DashboardOverview from "@/components/dashboard/dashboard-overview";
 import DashboardAssignments from "@/components/dashboard/dashboard-assignments";
 import DashboardEvents from "@/components/dashboard/dashboard-events";
-import PageHeader from "@/components/shared/page-header";
-
 import { getCurrentUser } from "@/lib/current-user";
 
 export const metadata: Metadata = {
@@ -20,29 +18,33 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const firstName = user.fullName.trim().split(/\s+/)[0] || "learner";
+  const firstName =
+    user.fullName.trim().split(/\s+/)[0] || "learner";
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        eyebrow="Your learning overview"
-        title={`Welcome back, ${firstName}!`}
-        description="Follow your progress, continue your courses, and take your next step."
-        actions={
-          <Link
-            href="/calendar"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            View my calendar
-          </Link>
-        }
-      />
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+            Welcome back, {firstName}!{" "}
+            <span aria-hidden="true">👋</span>
+          </h1>
+
+          <p className="mt-2 text-base leading-7 text-muted">
+            Here&apos;s what&apos;s happening with your learning
+            journey today.
+          </p>
+        </div>
+
+        <div className="self-start sm:self-auto">
+          <DashboardDate />
+        </div>
+      </header>
 
       <DashboardOverview userId={user.id} />
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <DashboardAssignments userId={user.id} />
-
         <DashboardEvents userId={user.id} />
       </div>
     </div>
