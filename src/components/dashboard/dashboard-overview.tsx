@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import ContinueLearningCard from "@/components/dashboard/continue-learning-card";
+import WeeklyStudyCard from "@/components/dashboard/weekly-study-card";
 import CourseProgress from "@/components/courses/course-progress";
 import { useAssignments } from "@/hooks/use-assignments";
 import { useDashboard } from "@/hooks/use-dashboard";
@@ -58,8 +59,11 @@ export default function DashboardOverview({
 
         <div
           aria-hidden="true"
-          className="h-80 rounded-3xl bg-border/60 motion-safe:animate-pulse"
-        />
+          className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]"
+        >
+          <div className="h-80 rounded-3xl bg-border/60 motion-safe:animate-pulse" />
+          <div className="h-80 rounded-2xl bg-border/60 motion-safe:animate-pulse" />
+        </div>
 
         <div
           aria-hidden="true"
@@ -141,7 +145,11 @@ export default function DashboardOverview({
 
   return (
     <div className="space-y-6">
-      <ContinueLearningCard item={dashboard.suggestedCourse} />
+      <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+        <ContinueLearningCard item={dashboard.suggestedCourse} />
+
+        <WeeklyStudyCard key={userId} userId={userId} />
+      </div>
 
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (

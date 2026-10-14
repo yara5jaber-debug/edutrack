@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import CompleteLessonButton from "@/components/courses/complete-lesson-button";
 import { usePlaybackSpeed } from "@/hooks/use-playback-speed";
+import { useStudyTracking } from "@/hooks/use-study-tracking";
 import { useVideoResume } from "@/hooks/use-video-resume";
 import type { Lesson } from "@/types/lesson";
 
@@ -17,6 +18,7 @@ export default function LessonVideoPlayer({
   userId,
 }: LessonVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+
   const [hasError, setHasError] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
@@ -26,6 +28,15 @@ export default function LessonVideoPlayer({
     videoRef,
     userId,
     lessonId: lesson.id,
+    videoUrl: lesson.videoUrl,
+  });
+
+  const { hasSaveError } = useStudyTracking({
+    videoRef,
+    userId,
+    courseId: lesson.courseId,
+    lessonId: lesson.id,
+    lessonTitle: lesson.title,
     videoUrl: lesson.videoUrl,
   });
 
@@ -79,7 +90,9 @@ export default function LessonVideoPlayer({
         }}
         onEmptied={() => setIsReady(false)}
         onLoadedMetadata={(event) => {
-          event.currentTarget.defaultPlaybackRate = playbackSpeed;
+          event.currentTarget.defaultPlaybackRate =
+            playbackSpeed;
+
           event.currentTarget.playbackRate = playbackSpeed;
 
           setHasError(false);
@@ -93,13 +106,13 @@ export default function LessonVideoPlayer({
       {hasError && (
         <div
           role="alert"
-          className="border-b border-red-200 bg-red-50 p-5"
+          className="border-b border-red-500/30 bg-red-500/10 p-5"
         >
-          <h3 className="text-sm font-semibold text-red-800">
+          <h3 className="text-sm font-semibold text-foreground">
             Video is unavailable
           </h3>
 
-          <p className="mt-2 text-sm leading-6 text-red-700">
+          <p className="mt-2 text-sm leading-6 text-muted">
             We could not load this video. Check your connection
             and try again.
           </p>
@@ -125,7 +138,7 @@ export default function LessonVideoPlayer({
           </span>
 
           {lesson.completed && (
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600">
               Completed
             </span>
           )}
@@ -153,7 +166,7 @@ export default function LessonVideoPlayer({
             </p>
 
             <p className="mt-1 text-sm font-semibold text-foreground">
-              {playbackSpeed}x
+              {playbackSpeed}×
             </p>
           </div>
 
@@ -186,6 +199,21 @@ export default function LessonVideoPlayer({
           Your playback position is saved separately for your
           account in this browser when storage is available.
         </p>
+
+        <p className="mt-2 text-xs leading-6 text-muted">
+          Study time is recorded while the video plays in a
+          visible tab.
+        </p>
+
+        {hasSaveError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-foreground"
+          >
+            Some study time could not be saved. Check your
+            connection. Video playback can continue.
+          </p>
+        )}
 
         <div className="mt-5 border-t border-border pt-5">
           <CompleteLessonButton
