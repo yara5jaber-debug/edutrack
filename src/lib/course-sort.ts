@@ -1,10 +1,10 @@
 import type { Course } from "@/types/course";
 
 export const COURSE_SORT_OPTIONS = [
-  { value: "default", label: "Default order" },
-  { value: "title", label: "Name: A–Z" },
-  { value: "duration", label: "Shortest duration" },
-  { value: "lessons", label: "Fewest lessons" },
+  { value: "newest", label: "Sort: Newest" },
+  { value: "title", label: "Sort: Name A–Z" },
+  { value: "duration", label: "Sort: Shortest duration" },
+  { value: "lessons", label: "Sort: Fewest lessons" },
 ] as const;
 
 export type CourseSort =
@@ -18,7 +18,7 @@ export function getCourseSort(value: string | null): CourseSort {
       return value;
 
     default:
-      return "default";
+      return "newest";
   }
 }
 
@@ -26,29 +26,37 @@ export function sortCourses(
   courses: Course[],
   sort: CourseSort,
 ): Course[] {
-  const sortedCourses = [...courses];
+  const sorted = [...courses];
 
   switch (sort) {
     case "title":
-      return sortedCourses.sort((first, second) =>
-        first.title.localeCompare(second.title, "en"),
+      return sorted.sort((a, b) =>
+        a.title.localeCompare(b.title, "en"),
       );
 
     case "duration":
-      return sortedCourses.sort(
-        (first, second) =>
-          first.durationHours - second.durationHours ||
-          first.title.localeCompare(second.title, "en"),
+      return sorted.sort(
+        (a, b) =>
+          a.durationHours - b.durationHours ||
+          a.title.localeCompare(b.title, "en"),
       );
 
     case "lessons":
-      return sortedCourses.sort(
-        (first, second) =>
-          first.totalLessons - second.totalLessons ||
-          first.title.localeCompare(second.title, "en"),
+      return sorted.sort(
+        (a, b) =>
+          a.totalLessons - b.totalLessons ||
+          a.title.localeCompare(b.title, "en"),
       );
 
     default:
-      return sortedCourses;
+      return sorted.sort((a, b) => {
+        const first = Date.parse(a.createdAt);
+        const second = Date.parse(b.createdAt);
+
+        return (
+          (Number.isFinite(second) ? second : 0) -
+          (Number.isFinite(first) ? first : 0)
+        );
+      });
   }
 }

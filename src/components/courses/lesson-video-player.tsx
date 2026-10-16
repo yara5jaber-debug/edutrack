@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import CompleteLessonButton from "@/components/courses/complete-lesson-button";
+import LessonContent from "@/components/courses/lesson-content";
+import { useCourse } from "@/hooks/use-course";
 import { usePlaybackSpeed } from "@/hooks/use-playback-speed";
 import { useStudyTracking } from "@/hooks/use-study-tracking";
 import { useVideoResume } from "@/hooks/use-video-resume";
@@ -11,17 +12,26 @@ import type { Lesson } from "@/types/lesson";
 type LessonVideoPlayerProps = {
   lesson: Lesson;
   userId: string;
+  canGoPrevious: boolean;
+  canGoNext: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
 };
 
 export default function LessonVideoPlayer({
   lesson,
   userId,
+  canGoPrevious,
+  canGoNext,
+  onPrevious,
+  onNext,
 }: LessonVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-
   const [hasError, setHasError] = useState(false);
-  const [isReady, setIsReady] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [playError, setPlayError] = useState("");
 
+  const courseQuery = useCourse(lesson.courseId);
   const playbackSpeed = usePlaybackSpeed();
 
   useVideoResume({
@@ -49,27 +59,29 @@ export default function LessonVideoPlayer({
     }
   }, [playbackSpeed]);
 
-  function retryVideo() {
+  async function playVideo() {
     const video = videoRef.current;
 
     if (!video) {
       return;
     }
 
-    setHasError(false);
-    setIsReady(false);
-    video.load();
+    setPlayError("");
+
+    try {
+      await video.play();
+    } catch {
+      setPlayError(
+        "Playback could not start. Try the video controls or retry.",
+      );
+    }
   }
 
-  function restartVideo() {
-    const video = videoRef.current;
-
-    if (!video || video.readyState < 1 || video.error) {
-      return;
-    }
-
-    video.pause();
-    video.currentTime = 0;
+  function retryVideo() {
+    setHasError(false);
+    setHasStarted(false);
+    setPlayError("");
+    videoRef.current?.load();
   }
 
   return (
@@ -77,151 +89,93 @@ export default function LessonVideoPlayer({
       aria-labelledby="selected-lesson-title"
       className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
     >
-      <video
-        ref={videoRef}
-        src={lesson.videoUrl}
-        controls
-        playsInline
-        preload="metadata"
-        aria-label={lesson.title}
-        onError={() => {
-          setHasError(true);
-          setIsReady(false);
-        }}
-        onEmptied={() => setIsReady(false)}
-        onLoadedMetadata={(event) => {
-          event.currentTarget.defaultPlaybackRate =
-            playbackSpeed;
+      <div className="relative aspect-video bg-black">
+        <video
+          ref={videoRef}
+          src={lesson.videoUrl}
+          poster={courseQuery.data?.thumbnail}
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={lesson.title}
+          onPlay={() => {
+            setHasStarted(true);
+            setPlayError("");
+          }}
+          onError={() => setHasError(true)}
+          onLoadedMetadata={(event) => {
+            event.currentTarget.defaultPlaybackRate = playbackSpeed;
+            event.currentTarget.playbackRate = playbackSpeed;
+            setHasError(false);
+          }}
+          className="size-full object-contain"
+        >
+          Your browser does not support video playback.
+        </video>
 
-          event.currentTarget.playbackRate = playbackSpeed;
+        {!hasStarted && !hasError && (
+          <>
+            <p className="pointer-events-none absolute left-4 top-3 right-4 truncate text-sm font-medium text-white [text-shadow:0_1px_4px_black]">
+              Lesson {lesson.order} · {lesson.title}
+            </p>
 
-          setHasError(false);
-          setIsReady(true);
-        }}
-        className="aspect-video w-full bg-black object-contain"
-      >
-        Your browser does not support video playback.
-      </video>
+            <button
+              type="button"
+              onClick={() => void playVideo()}
+              aria-label={`Play ${lesson.title}`}
+              className="absolute left-1/2 top-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-indigo-600 shadow-[0_0_0_8px_rgba(255,255,255,0.2)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-white"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="ml-1 size-9"
+              >
+                <path d="M8 5.5a1 1 0 0 1 1.5-.86l10 6a1.6 1.6 0 0 1 0 2.72l-10 6A1 1 0 0 1 8 18.5v-13Z" />
+              </svg>
+            </button>
+          </>
+        )}
+      </div>
 
-      {hasError && (
+      {(hasError || playError) && (
         <div
           role="alert"
-          className="border-b border-red-500/30 bg-red-500/10 p-5"
+          className="border-b border-border bg-red-500/10 p-4"
         >
-          <h3 className="text-sm font-semibold text-foreground">
-            Video is unavailable
-          </h3>
-
-          <p className="mt-2 text-sm leading-6 text-muted">
-            We could not load this video. Check your connection
-            and try again.
+          <p className="text-sm leading-6 text-foreground">
+            {hasError
+              ? "We could not load this video. Check your connection and try again."
+              : playError}
           </p>
 
           <button
             type="button"
             onClick={retryVideo}
-            className="mt-4 min-h-11 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Retry video
           </button>
         </div>
       )}
 
-      <div className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            {lesson.module}
-          </span>
-
-          <span className="rounded-full bg-background px-3 py-1 text-xs font-medium text-muted">
-            {lesson.duration} min
-          </span>
-
-          {lesson.completed && (
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600">
-              Completed
-            </span>
-          )}
-        </div>
-
-        <p className="mt-5 text-xs font-medium uppercase tracking-widest text-muted">
-          Lesson {lesson.order}
-        </p>
-
-        <h3
-          id="selected-lesson-title"
-          className="mt-2 wrap-break-word text-xl font-semibold leading-8 text-foreground sm:text-2xl"
+      {hasSaveError && (
+        <p
+          role="alert"
+          className="border-b border-border bg-amber-500/10 px-5 py-3 text-sm leading-6 text-foreground"
         >
-          {lesson.title}
-        </h3>
-
-        <p className="mt-3 wrap-break-word text-sm leading-7 text-muted">
-          {lesson.description}
+          Some study time could not be saved. Check your connection.
         </p>
+      )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-          <div>
-            <p className="text-xs text-muted">
-              Preferred playback speed
-            </p>
-
-            <p className="mt-1 text-sm font-semibold text-foreground">
-              {playbackSpeed}×
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={restartVideo}
-            disabled={!isReady || hasError}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors enabled:hover:border-primary/40 enabled:hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-4 shrink-0"
-            >
-              <path d="M3 11a9 9 0 1 1 2.5 7" />
-              <path d="M3 4v7h7" />
-            </svg>
-
-            Start from beginning
-          </button>
-        </div>
-
-        <p className="mt-4 text-xs leading-6 text-muted">
-          Your playback position is saved separately for your
-          account in this browser when storage is available.
-        </p>
-
-        <p className="mt-2 text-xs leading-6 text-muted">
-          Study time is recorded while the video plays in a
-          visible tab.
-        </p>
-
-        {hasSaveError && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-foreground"
-          >
-            Some study time could not be saved. Check your
-            connection. Video playback can continue.
-          </p>
-        )}
-
-        <div className="mt-5 border-t border-border pt-5">
-          <CompleteLessonButton
-            lesson={lesson}
-            userId={userId}
-          />
-        </div>
-      </div>
+      <LessonContent
+        lesson={lesson}
+        userId={userId}
+        canGoPrevious={canGoPrevious}
+        canGoNext={canGoNext}
+        onPrevious={onPrevious}
+        onNext={onNext}
+      />
     </section>
   );
 }

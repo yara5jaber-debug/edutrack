@@ -1,8 +1,11 @@
 "use client";
 
-import { type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 
+import {
+  COURSE_SORT_OPTIONS,
+  getCourseSort,
+} from "@/lib/course-sort";
 import type { Course } from "@/types/course";
 
 type CourseFiltersProps = {
@@ -10,7 +13,7 @@ type CourseFiltersProps = {
 };
 
 const fieldClassName =
-  "w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "h-10 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-sm outline-none placeholder:text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20";
 
 export default function CourseFilters({
   courses,
@@ -18,6 +21,9 @@ export default function CourseFilters({
   const searchParams = useSearchParams();
 
   const search = searchParams.get("q") ?? "";
+  const category = searchParams.get("category") ?? "";
+  const level = searchParams.get("level") ?? "";
+  const sort = getCourseSort(searchParams.get("sort"));
 
   const categories = [
     ...new Set(courses.map((course) => course.category)),
@@ -27,18 +33,11 @@ export default function CourseFilters({
     ...new Set(courses.map((course) => course.level)),
   ].sort();
 
-  const requestedCategory = searchParams.get("category") ?? "";
-  const requestedLevel = searchParams.get("level") ?? "";
-
-  const category = categories.includes(requestedCategory)
-    ? requestedCategory
-    : "";
-
-  const level = levels.includes(requestedLevel)
-    ? requestedLevel
-    : "";
-
-  function updateFilter(name: string, value: string) {
+  function updateFilter(
+    name: string,
+    value: string,
+    replace = false,
+  ) {
     const url = new URL(window.location.href);
 
     if (value) {
@@ -47,76 +46,55 @@ export default function CourseFilters({
       url.searchParams.delete(name);
     }
 
-    if (url.toString() !== window.location.href) {
+    if (url.toString() === window.location.href) {
+      return;
+    }
+
+    if (replace) {
+      window.history.replaceState(null, "", url.toString());
+    } else {
       window.history.pushState(null, "", url.toString());
     }
   }
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const formData = new FormData(event.currentTarget);
-    const value = String(formData.get("q") ?? "").trim();
-
-    updateFilter("q", value);
-  }
-
-  function clearFilters() {
-    const url = new URL(window.location.href);
-
-    url.searchParams.delete("q");
-    url.searchParams.delete("category");
-    url.searchParams.delete("level");
-
-    window.history.pushState(null, "", url.toString());
-  }
-
-  const hasFilters =
-    searchParams.has("q") ||
-    searchParams.has("category") ||
-    searchParams.has("level");
-
   return (
     <section
       aria-label="Search and filter courses"
-      className="rounded-2xl border border-border bg-surface p-5"
+      className="rounded-2xl border border-border bg-surface p-3 shadow-sm"
     >
-      <div className="grid items-end gap-4 lg:grid-cols-[2fr_1fr_1fr]">
-        <form
-          key={search}
-          onSubmit={handleSearch}
-        >
-          <label
-            htmlFor="course-search"
-            className="mb-2 block text-sm font-medium text-foreground"
-          >
-            Search courses
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_176px_176px_176px]">
+        <div className="relative sm:col-span-2 xl:col-span-1">
+          <label htmlFor="course-search" className="sr-only">
+            Search by title, instructor or category
           </label>
 
-          <div className="flex gap-2">
-            <input
-              id="course-search"
-              name="q"
-              type="search"
-              defaultValue={search}
-              placeholder="Search by title or description..."
-              className={`${fieldClassName} min-w-0`}
-            />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
 
-            <button
-              type="submit"
-              className="rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              Search
-            </button>
-          </div>
-        </form>
+          <input
+            id="course-search"
+            type="search"
+            value={search}
+            onChange={(event) =>
+              updateFilter("q", event.target.value, true)
+            }
+            placeholder="Search by title, instructor or category..."
+            className={`${fieldClassName} pl-9`}
+          />
+        </div>
 
         <div>
-          <label
-            htmlFor="course-category"
-            className="mb-2 block text-sm font-medium text-foreground"
-          >
+          <label htmlFor="course-category" className="sr-only">
             Category
           </label>
 
@@ -139,10 +117,7 @@ export default function CourseFilters({
         </div>
 
         <div>
-          <label
-            htmlFor="course-level"
-            className="mb-2 block text-sm font-medium text-foreground"
-          >
+          <label htmlFor="course-level" className="sr-only">
             Level
           </label>
 
@@ -163,17 +138,33 @@ export default function CourseFilters({
             ))}
           </select>
         </div>
-      </div>
 
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={clearFilters}
-          className="mt-4 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          Clear filters
-        </button>
-      )}
+        <div className="sm:col-span-2 xl:col-span-1">
+          <label htmlFor="course-sort" className="sr-only">
+            Sort courses
+          </label>
+
+          <select
+            id="course-sort"
+            value={sort}
+            onChange={(event) =>
+              updateFilter(
+                "sort",
+                event.target.value === "newest"
+                  ? ""
+                  : event.target.value,
+              )
+            }
+            className={fieldClassName}
+          >
+            {COURSE_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
     </section>
   );
 }

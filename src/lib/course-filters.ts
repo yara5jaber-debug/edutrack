@@ -7,37 +7,29 @@ type CourseFilterParams = {
 export function filterCourses(
   courses: Course[],
   params: CourseFilterParams,
+  instructorNames: ReadonlyMap<string, string> = new Map(),
 ): Course[] {
   const search = (params.get("q") ?? "").trim().toLowerCase();
-
-  const requestedCategory = params.get("category");
-  const requestedLevel = params.get("level");
-
-  const category = courses.some(
-    (course) => course.category === requestedCategory,
-  )
-    ? requestedCategory
-    : null;
-
-  const level = courses.some(
-    (course) => course.level === requestedLevel,
-  )
-    ? requestedLevel
-    : null;
+  const category = params.get("category") ?? "";
+  const level = params.get("level") ?? "";
 
   return courses.filter((course) => {
-    const searchableText =
-      `${course.title} ${course.description}`.toLowerCase();
+    const instructorName =
+      instructorNames.get(course.instructorId) ?? "";
 
-    const matchesSearch =
-      !search || searchableText.includes(search);
+    const searchableText = [
+      course.title,
+      course.description,
+      course.category,
+      instructorName,
+    ]
+      .join(" ")
+      .toLowerCase();
 
-    const matchesCategory =
-      !category || course.category === category;
-
-    const matchesLevel =
-      !level || course.level === level;
-
-    return matchesSearch && matchesCategory && matchesLevel;
+    return (
+      (!search || searchableText.includes(search)) &&
+      (!category || course.category === category) &&
+      (!level || course.level === level)
+    );
   });
 }

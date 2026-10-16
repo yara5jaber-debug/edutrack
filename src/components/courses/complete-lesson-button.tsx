@@ -14,6 +14,7 @@ export default function CompleteLessonButton({
   userId,
 }: CompleteLessonButtonProps) {
   const enrollmentsQuery = useEnrollments(userId);
+
   const completeMutation = useCompleteUserLesson(
     lesson.courseId,
     userId,
@@ -21,8 +22,8 @@ export default function CompleteLessonButton({
 
   if (enrollmentsQuery.isError) {
     return (
-      <div role="alert" className="space-y-3">
-        <p className="text-sm text-red-700">
+      <div role="alert" className="space-y-2">
+        <p className="text-sm text-muted">
           We could not check your enrollment.
         </p>
 
@@ -30,7 +31,7 @@ export default function CompleteLessonButton({
           type="button"
           disabled={enrollmentsQuery.isFetching}
           onClick={() => void enrollmentsQuery.refetch()}
-          className="min-h-11 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg border border-border px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         >
           {enrollmentsQuery.isFetching
             ? "Checking..."
@@ -56,9 +57,9 @@ export default function CompleteLessonButton({
 
   if (!isEnrolled) {
     return (
-      <p className="rounded-xl border border-border bg-background p-4 text-sm leading-7 text-muted">
-        Enroll using the button at the top of this page to save
-        your lesson progress.
+      <p className="max-w-sm text-sm leading-6 text-muted">
+        Enroll using the button in the course banner to save
+        your progress.
       </p>
     );
   }
@@ -69,42 +70,54 @@ export default function CompleteLessonButton({
     }
 
     const url = new URL(window.location.href);
+    url.searchParams.set("tab", "lessons");
     url.searchParams.set("lesson", lesson.id);
 
     window.history.replaceState(null, "", url.toString());
-
     completeMutation.mutate(lesson.id);
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <button
         type="button"
         onClick={handleComplete}
         disabled={lesson.completed || completeMutation.isPending}
-        className="min-h-11 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed ${
+          lesson.completed
+            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+            : "bg-primary text-primary-foreground enabled:hover:bg-primary-hover disabled:opacity-60"
+        }`}
       >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4 shrink-0"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 5-6" />
+        </svg>
+
         {lesson.completed
-          ? "Lesson completed"
+          ? "Completed"
           : completeMutation.isPending
             ? "Saving..."
-            : "Mark as completed"}
+            : "Mark as Completed"}
       </button>
 
       {completeMutation.isPending && (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-xs text-muted">
           Saving your progress...
         </p>
       )}
 
-      {lesson.completed && (
-        <p role="status" className="text-sm text-emerald-700">
-          This lesson is completed on your account.
-        </p>
-      )}
-
       {completeMutation.isError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="max-w-sm text-sm text-red-700 dark:text-red-400">
           We could not save your progress. Please try again.
         </p>
       )}

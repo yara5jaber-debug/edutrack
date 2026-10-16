@@ -151,7 +151,7 @@ export default function LessonNoteEditor({
         <p
           id={errorId}
           role="alert"
-          className="text-sm text-red-700"
+          className="text-sm text-red-700 dark:text-red-400"
         >
           {validationError}
         </p>
@@ -160,7 +160,7 @@ export default function LessonNoteEditor({
       {(saveMutation.isError || deleteMutation.isError) && (
         <p
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700 dark:text-red-400"
         >
           {saveMutation.isError
             ? "We could not save your note. Please try again."

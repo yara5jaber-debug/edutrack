@@ -1,16 +1,17 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
-import CourseCard from "@/components/courses/course-card";
+import CourseCard, {
+  type CourseInstructor,
+} from "@/components/courses/course-card";
 import CourseFilters from "@/components/courses/course-filters";
-import CourseSortSelect from "@/components/courses/course-sort-select";
 import CoursesListSkeleton from "@/components/courses/courses-list-skeleton";
-import CourseEnrollmentFilter from "@/components/courses/course-enrollment-filter";
 
 import { useCourses } from "@/hooks/use-courses";
 import { useEnrollments } from "@/hooks/use-enrollments";
-
+import { apiRequest } from "@/lib/api";
 import { filterCourses } from "@/lib/course-filters";
 import { getCourseSort, sortCourses } from "@/lib/course-sort";
 
@@ -22,13 +23,26 @@ export default function CoursesList({
   userId,
 }: CoursesListProps) {
   const searchParams = useSearchParams();
+
   const coursesQuery = useCourses();
   const enrollmentsQuery = useEnrollments(userId);
 
-  const isFetching =
-    coursesQuery.isFetching || enrollmentsQuery.isFetching;
+  const instructorsQuery = useQuery({
+    queryKey: ["instructors"],
+    queryFn: () =>
+      apiRequest<CourseInstructor[]>("/instructors"),
+  });
 
-  if (coursesQuery.isError || enrollmentsQuery.isError) {
+  const isFetching =
+    coursesQuery.isFetching ||
+    enrollmentsQuery.isFetching ||
+    instructorsQuery.isFetching;
+
+  if (
+    coursesQuery.isError ||
+    enrollmentsQuery.isError ||
+    instructorsQuery.isError
+  ) {
     return (
       <div
         role="alert"
@@ -48,8 +62,9 @@ export default function CoursesList({
           onClick={() => {
             void coursesQuery.refetch();
             void enrollmentsQuery.refetch();
+            void instructorsQuery.refetch();
           }}
-          className="mt-4 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-4 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
         >
           {isFetching ? "Trying again..." : "Try again"}
         </button>
@@ -57,101 +72,130 @@ export default function CoursesList({
     );
   }
 
-  if (coursesQuery.isPending || enrollmentsQuery.isPending) {
+  if (
+    coursesQuery.isPending ||
+    enrollmentsQuery.isPending ||
+    instructorsQuery.isPending
+  ) {
     return <CoursesListSkeleton />;
   }
 
   const courses = coursesQuery.data ?? [];
-  const enrollments = enrollmentsQuery.data ?? [];
 
-  const enrolledCourseIds = new Set(
-    enrollments.map((enrollment) => enrollment.courseId),
+  const enrollments = (enrollmentsQuery.data ?? []).filter(
+    (enrollment) => enrollment.userId === userId,
   );
 
-  if (courses.length === 0) {
-    return (
-      <div className="mt-8 rounded-2xl border border-dashed border-border bg-surface px-6 py-10 text-center">
-        <h2 className="text-lg font-semibold text-foreground">
-          No courses available yet
-        </h2>
+  const instructors = instructorsQuery.data ?? [];
 
-        <p className="mt-3 text-sm leading-7 text-muted">
-          Check back soon for new learning opportunities.
-        </p>
-      </div>
-    );
-  }
+  const instructorsById = new Map(
+    instructors.map((instructor) => [
+      instructor.id,
+      instructor,
+    ]),
+  );
 
-  const enrolledCourses = courses.filter((course) =>
-    enrolledCourseIds.has(course.id),
+  const instructorNames = new Map(
+    instructors.map((instructor) => [
+      instructor.id,
+      instructor.name,
+    ]),
+  );
+
+  const enrollmentsByCourse = new Map(
+    enrollments.map((enrollment) => [
+      enrollment.courseId,
+      enrollment,
+    ]),
   );
 
   const showEnrolled = searchParams.get("view") === "enrolled";
 
   const availableCourses = showEnrolled
-    ? enrolledCourses
+    ? courses.filter((course) =>
+        enrollmentsByCourse.has(course.id),
+      )
     : courses;
 
-  const selectedSort = getCourseSort(searchParams.get("sort"));
-
   const visibleCourses = sortCourses(
-    filterCourses(availableCourses, searchParams),
-    selectedSort,
+    filterCourses(
+      availableCourses,
+      searchParams,
+      instructorNames,
+    ),
+    getCourseSort(searchParams.get("sort")),
   );
 
-  const hasNoEnrollments =
-    showEnrolled && enrolledCourses.length === 0;
+  function clearFilters() {
+    const url = new URL(window.location.href);
+
+    for (const key of ["q", "category", "level", "view"]) {
+      url.searchParams.delete(key);
+    }
+
+    window.history.pushState(null, "", url.toString());
+  }
 
   return (
-    <div className="mt-8 space-y-6">
-      <section
-        aria-label="Course search and filters"
-        className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
-      >
-        <CourseFilters courses={courses} />
-      </section>
+    <div className="mt-8">
+      <CourseFilters courses={courses} />
 
-      <CourseEnrollmentFilter
-        totalCount={courses.length}
-        enrolledCount={enrolledCourses.length}
-      />
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p role="status" className="text-sm text-muted">
-          Showing{" "}
-          <span className="font-semibold text-foreground">
-            {visibleCourses.length}
-          </span>{" "}
-          of {availableCourses.length} courses
-        </p>
-
-        <CourseSortSelect />
-      </div>
+      <p role="status" className="mb-5 mt-8 text-sm text-muted">
+        Showing{" "}
+        <span className="font-semibold text-foreground">
+          {visibleCourses.length}
+        </span>{" "}
+        of {availableCourses.length} courses
+      </p>
 
       {visibleCourses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-10 text-center">
+        <section className="rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
           <h2 className="text-lg font-semibold text-foreground">
-            {hasNoEnrollments
-              ? "Your learning library is empty"
+            {courses.length === 0
+              ? "No courses available yet"
               : "No matching courses"}
           </h2>
 
-          <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted">
-            {hasNoEnrollments
-              ? "Choose All courses to explore the learning library."
-              : "Try another search term or clear the filters to explore more courses."}
+          <p className="mt-2 text-sm leading-6 text-muted">
+            {courses.length === 0
+              ? "Check back soon for new learning opportunities."
+              : "Try another search term or clear your filters."}
           </p>
-        </div>
+
+          {courses.length > 0 && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 rounded-lg px-3 py-2 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              Clear filters
+            </button>
+          )}
+        </section>
       ) : (
-        <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {visibleCourses.map((course) => (
-            <li key={course.id} className="min-w-0">
-              <CourseCard
-                course={course}
-                isEnrolled={enrolledCourseIds.has(course.id)}
-              />
-            </li>
-          ))}
+        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {visibleCourses.map((course) => {
+            const enrollment = enrollmentsByCourse.get(course.id);
+
+            const completedCount = new Set(
+              enrollment?.completedLessons?.map(
+                (lesson) => lesson.lessonId,
+              ) ?? [],
+            ).size;
+
+            return (
+              <li key={course.id} className="min-w-0">
+                <CourseCard
+                  course={course}
+                  instructor={instructorsById.get(
+                    course.instructorId,
+                  )}
+                  isEnrolled={Boolean(enrollment)}
+                  completedCount={completedCount}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 
 import CoursesList from "@/components/courses/courses-list";
 import CoursesListSkeleton from "@/components/courses/courses-list-skeleton";
-import PageHeader from "@/components/shared/page-header";
 import { getCurrentUser } from "@/lib/current-user";
 
 export const metadata: Metadata = {
@@ -20,11 +19,15 @@ export default async function CoursesPage() {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Learning library"
-        title="Explore courses"
-        description="Discover your next skill and keep moving toward your learning goals."
-      />
+      <header>
+        <h1 className="text-[28px] font-bold leading-9 tracking-tight text-foreground">
+          Courses
+        </h1>
+
+        <p className="mt-2 text-base leading-6 text-muted">
+          Discover and continue your learning journey.
+        </p>
+      </header>
 
       <Suspense fallback={<CoursesListSkeleton />}>
         <CoursesList userId={user.id} />
