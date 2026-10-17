@@ -113,10 +113,20 @@ export function useStudyTracking({
           startedAt,
         });
 
-        void queryClient.invalidateQueries({
-          queryKey: ["study-activities", userId],
-          exact: true,
-        });
+                await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: ["study-activities", userId],
+            exact: true,
+          }),
+          queryClient.invalidateQueries({
+            queryKey: ["dashboard-activities", userId],
+            exact: true,
+          }),
+        ]);
+
+        if (!disposed) {
+          setHasSaveError(false);
+        }
       } catch {
         if (!disposed) {
           setHasSaveError(true);

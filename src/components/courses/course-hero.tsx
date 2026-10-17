@@ -50,7 +50,7 @@ export default function CourseHero({
   return (
     <section
       aria-labelledby="course-title"
-      className="relative overflow-hidden rounded-3xl bg-[#050919] text-white"
+      className="relative overflow-hidden rounded-3xl bg-[#050919] text-white shadow-lg"
     >
       <div
         aria-hidden="true"

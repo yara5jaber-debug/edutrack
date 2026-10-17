@@ -39,6 +39,12 @@ export function useCompleteUserLesson(
   const queryKey = userLessonsKey(userId, courseId);
 
   return useMutation({
+    mutationKey: ["complete-user-lesson", userId, courseId],
+
+    scope: {
+      id: `complete-user-lesson:${userId}`,
+    },
+
     mutationFn: (lessonId: string) =>
       completeUserLesson({
         userId,
@@ -75,6 +81,10 @@ export function useCompleteUserLesson(
         }),
         queryClient.invalidateQueries({
           queryKey: ["enrollments", userId],
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard-activities", userId],
           exact: true,
         }),
       ]);

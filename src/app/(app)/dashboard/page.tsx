@@ -3,8 +3,6 @@ import { redirect } from "next/navigation";
 
 import DashboardDate from "@/components/dashboard/dashboard-date";
 import DashboardOverview from "@/components/dashboard/dashboard-overview";
-import DashboardAssignments from "@/components/dashboard/dashboard-assignments";
-import DashboardEvents from "@/components/dashboard/dashboard-events";
 import { getCurrentUser } from "@/lib/current-user";
 
 export const metadata: Metadata = {
@@ -42,11 +40,6 @@ export default async function DashboardPage() {
       </header>
 
       <DashboardOverview userId={user.id} />
-
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-        <DashboardAssignments userId={user.id} />
-        <DashboardEvents userId={user.id} />
-      </div>
     </div>
   );
 }

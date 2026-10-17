@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import LogoutButton from "@/components/auth/logout-button";
 import AccountMenu from "@/components/layout/account-menu";
 import AppNavigation from "@/components/layout/app-navigation";
+import BottomNavigation from "@/components/layout/bottom-navigation";
 import HeaderNotifications from "@/components/layout/header-notifications";
 import HeaderSearch from "@/components/layout/header-search";
 import MobileNavigation from "@/components/layout/mobile-navigation";
 import ThemeToggle from "@/components/layout/theme-toggle";
-import LogoutButton from "@/components/auth/logout-button";
 import { getCurrentUser } from "@/lib/current-user";
 
 type AppLayoutProps = {
@@ -19,9 +20,10 @@ function Brand({ sidebar = false }: { sidebar?: boolean }) {
   return (
     <Link
       href="/dashboard"
-      className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+      aria-label="EduTrack home"
+      className="inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -38,13 +40,11 @@ function Brand({ sidebar = false }: { sidebar?: boolean }) {
         </svg>
       </span>
 
-      <span
-        className={`text-xl font-bold tracking-tight ${
-          sidebar ? "text-white" : "text-foreground"
-        }`}
-      >
-        EduTrack
-      </span>
+      {sidebar && (
+        <span className="text-xl font-bold tracking-tight text-white">
+          EduTrack
+        </span>
+      )}
     </Link>
   );
 }
@@ -88,20 +88,17 @@ export default async function AppLayout({
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b border-border bg-surface">
-          <div className="flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
             <div className="flex shrink-0 items-center gap-3 lg:hidden">
               <MobileNavigation />
-
-              <div className="hidden sm:block">
-                <Brand />
-              </div>
+              <Brand />
             </div>
 
             <div className="min-w-0 flex-1">
               <HeaderSearch userId={user.id} />
             </div>
 
-            <div className="ml-auto flex min-w-0 shrink-0 items-center gap-3 sm:gap-4">
+            <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-4">
               <HeaderNotifications userId={user.id} />
 
               <AccountMenu
@@ -118,11 +115,13 @@ export default async function AppLayout({
         <main
           id="main-content"
           tabIndex={-1}
-          className="w-full px-4 py-8 sm:px-6 lg:px-8"
+          className="w-full px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-8"
         >
           {children}
         </main>
       </div>
+
+      <BottomNavigation />
     </div>
   );
 }

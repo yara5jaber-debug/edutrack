@@ -49,6 +49,10 @@ export async function completeUserLesson({
   courseId,
   lessonId,
 }: CompleteUserLessonInput): Promise<Lesson> {
+  if (!userId || !courseId || !lessonId) {
+    throw new Error("User, course, and lesson IDs are required.");
+  }
+
   const [lessons, enrollments] = await Promise.all([
     getCourseLessons(courseId),
     getUserEnrollments(userId),
@@ -108,12 +112,34 @@ export async function completeUserLesson({
     },
   );
 
-  const savedCompletion = updatedEnrollment.completedLessons?.find(
-    (item) => item.lessonId === lessonId,
-  );
+  const savedCompletion =
+    updatedEnrollment.completedLessons?.find(
+      (item) => item.lessonId === lessonId,
+    );
 
   if (!savedCompletion) {
     throw new Error("The API did not return the saved progress.");
+  }
+
+  try {
+    await apiRequest("/activities", {
+      method: "POST",
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        userId,
+        courseId,
+        lessonId,
+        type: "lesson_completed",
+        message: `Completed Lesson ${lesson.order}: ${lesson.title}`,
+        createdAt: savedCompletion.completedAt,
+      }),
+    });
+  } catch (error) {
+    // Progress is already saved even if activity logging fails.
+    console.warn(
+      "Lesson progress was saved, but its activity could not be recorded.",
+      error,
+    );
   }
 
   return {

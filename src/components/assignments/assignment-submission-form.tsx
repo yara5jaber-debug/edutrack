@@ -86,16 +86,22 @@ export default function AssignmentSubmissionForm({
 
     try {
       if (!submission) {
-        submission = await createSubmission({
-          userId,
-          assignmentId: assignment.id,
-          comment: comment.trim(),
-          files: files.map((file) => ({
-            name: file.name,
-            size: file.size,
-            type: file.type,
-          })),
-        });
+        submission = await createSubmission(
+          {
+            userId,
+            assignmentId: assignment.id,
+            comment: comment.trim(),
+            files: files.map((file) => ({
+              name: file.name,
+              size: file.size,
+              type: file.type,
+            })),
+          },
+          {
+            courseId: assignment.courseId,
+            assignmentTitle: assignment.title,
+          },
+        );
 
         setSavedSubmission(submission);
       }
@@ -107,9 +113,15 @@ export default function AssignmentSubmissionForm({
 
       setIsDone(true);
 
-      void queryClient.invalidateQueries({
-        queryKey: ["assignments", userId],
-      });
+      void Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["assignments", userId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard-activities", userId],
+          exact: true,
+        }),
+      ]);
 
       router.refresh();
     } catch {

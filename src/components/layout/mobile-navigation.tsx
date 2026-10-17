@@ -58,28 +58,26 @@ export default function MobileNavigation() {
   }
 
   return (
-    <>
-      <button
+    <>      <button
         type="button"
         onClick={openNavigation}
+        aria-label="Open navigation menu"
         aria-haspopup="dialog"
         aria-controls="mobile-navigation"
         aria-expanded={isOpen}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-background hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
       >
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth={2}
+          strokeWidth={1.75}
           strokeLinecap="round"
           className="size-5"
         >
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
-
-        Menu
       </button>
 
       <dialog
