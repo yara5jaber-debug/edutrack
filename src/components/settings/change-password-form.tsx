@@ -137,11 +137,11 @@ export default function ChangePasswordForm({
       aria-busy={isSubmitting}
     >
       <fieldset disabled={isSubmitting} className="min-w-0">
-        <legend className="text-base font-semibold text-foreground">
+        <legend className="text-sm font-semibold text-foreground">
           Change password
         </legend>
 
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {fields.map((field) => {
             const inputId = `${formId}-${field.name}`;
             const errorId = `${inputId}-error`;
@@ -198,7 +198,7 @@ export default function ChangePasswordForm({
                     aria-describedby={
                       fieldError ? errorId : undefined
                     }
-                    className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 pr-12 text-sm text-foreground outline-none placeholder:text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-invalid:border-red-500 disabled:opacity-60"
+                    className="min-h-10 w-full rounded-lg border border-border bg-surface px-3 py-2 pr-12 text-sm text-foreground outline-none placeholder:text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-invalid:border-red-500 disabled:opacity-60"
                   />
 
                   <button
@@ -258,7 +258,7 @@ export default function ChangePasswordForm({
           </p>
         )}
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-4 flex justify-end">
           <button
             type="submit"
             disabled={isSubmitting}

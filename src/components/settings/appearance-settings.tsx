@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 
 const themes = [
@@ -39,14 +39,14 @@ function ThemeIcon({ theme }: { theme: ThemeValue }) {
       {theme === "light" ? (
         <>
           <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
         </>
       ) : theme === "dark" ? (
         <path d="M20.9 13.1A9 9 0 0 1 10.9 3.1a9 9 0 1 0 10 10Z" />
       ) : (
         <>
-          <rect x="4" y="4" width="16" height="12" rx="2" />
-          <path d="M12 16v4m-4 0h8" />
+          <path d="M5 16V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v11" />
+          <path d="M3 16h18v3H3zM10 16h4" />
         </>
       )}
     </svg>
@@ -55,6 +55,8 @@ function ThemeIcon({ theme }: { theme: ThemeValue }) {
 
 export default function AppearanceSettings() {
   const { theme, setTheme } = useTheme();
+  const sectionId = useId();
+  const radioName = useId();
 
   const isMounted = useSyncExternalStore(
     subscribe,
@@ -64,8 +66,8 @@ export default function AppearanceSettings() {
 
   return (
     <section
-      aria-labelledby="appearance-heading"
-      className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
+      aria-labelledby={sectionId}
+      className="grid gap-4 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
     >
       <div>
         <div className="flex items-center gap-3">
@@ -90,20 +92,23 @@ export default function AppearanceSettings() {
           </span>
 
           <h2
-            id="appearance-heading"
+            id={sectionId}
             className="text-base font-semibold text-foreground"
           >
             Appearance
           </h2>
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Choose how EduTrack looks. System follows your device
           setting.
         </p>
       </div>
 
-      <fieldset className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <fieldset
+        disabled={!isMounted}
+        className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-6"
+      >
         <legend className="sr-only">Theme</legend>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -118,6 +123,20 @@ export default function AppearanceSettings() {
                   ? "#0f172a"
                   : "linear-gradient(to right, #f1f5f9 50%, #0f172a 50%)";
 
+            const firstLineColor =
+              option.value === "dark"
+                ? "bg-slate-600"
+                : option.value === "system"
+                  ? "bg-slate-400/70"
+                  : "bg-white";
+
+            const secondLineColor =
+              option.value === "dark"
+                ? "bg-slate-700"
+                : option.value === "system"
+                  ? "bg-slate-400/70"
+                  : "bg-white/80";
+
             return (
               <label
                 key={option.value}
@@ -125,16 +144,15 @@ export default function AppearanceSettings() {
               >
                 <input
                   type="radio"
-                  name="appearance-theme"
+                  name={radioName}
                   value={option.value}
                   checked={isSelected}
-                  disabled={!isMounted}
                   onChange={() => setTheme(option.value)}
                   className="peer sr-only"
                 />
 
                 <span
-                  className={`block rounded-xl border-2 p-2 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-primary ${
+                  className={`block rounded-xl border-2 p-2 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-primary peer-disabled:cursor-wait peer-disabled:opacity-60 ${
                     isSelected
                       ? "border-primary"
                       : "border-border hover:border-primary/40"
@@ -143,26 +161,18 @@ export default function AppearanceSettings() {
                   <span
                     aria-hidden="true"
                     style={{ background: previewBackground }}
-                    className="block h-16 rounded-lg p-2 sm:h-20"
+                    className="block h-16 overflow-hidden rounded-lg p-2 sm:h-20"
                   >
                     <span
-                      className={`block h-2 w-2/3 rounded-full ${
-                        option.value === "dark"
-                          ? "bg-slate-600"
-                          : "bg-white"
-                      }`}
+                      className={`block h-2 w-2/3 rounded-full ${firstLineColor}`}
                     />
 
                     <span
-                      className={`mt-2 block h-2 w-1/2 rounded-full ${
-                        option.value === "dark"
-                          ? "bg-slate-700"
-                          : "bg-white/80"
-                      }`}
+                      className={`mt-1.5 block h-2 w-1/2 rounded-full ${secondLineColor}`}
                     />
                   </span>
 
-                  <span className="mt-2 flex items-center justify-center gap-1.5 text-sm font-medium text-foreground">
+                  <span className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-foreground sm:text-sm">
                     <ThemeIcon theme={option.value} />
                     {option.label}
                   </span>

@@ -40,7 +40,7 @@ export default function WeeklyGoalSettings({
   return (
     <section
       aria-labelledby={sectionId}
-      className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
+      className="grid gap-4 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
     >
       <div>
         <div className="flex items-center gap-3">
@@ -69,13 +69,13 @@ export default function WeeklyGoalSettings({
           </h2>
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Set a weekly study target. Your dashboard tracks
           progress toward it.
         </p>
       </div>
 
-      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-6">
         {settingsQuery.isError ? (
           <div>
             <p role="alert" className="text-sm text-red-600">
@@ -127,9 +127,9 @@ export default function WeeklyGoalSettings({
                       />
 
                       <span
-                        className={`flex min-h-18 flex-col items-center justify-center rounded-xl border px-1 py-3 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-primary peer-disabled:cursor-wait peer-disabled:opacity-60 ${
+                        className={`flex min-h-[70px] flex-col items-center justify-center rounded-xl border px-1 py-3 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-primary peer-disabled:cursor-wait peer-disabled:opacity-60 ${
                           selected
-                            ? "border-transparent bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm"
+                            ? "border-transparent bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-xs"
                             : "border-border text-foreground hover:border-primary/40"
                         }`}
                       >

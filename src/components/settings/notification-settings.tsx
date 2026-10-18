@@ -66,7 +66,7 @@ export default function NotificationSettings({
   return (
     <section
       aria-labelledby={`${sectionId}-heading`}
-      className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
+      className="grid gap-4 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
     >
       <div>
         <div className="flex items-center gap-3">
@@ -96,14 +96,14 @@ export default function NotificationSettings({
           </h2>
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Decide which updates you want to receive.
         </p>
       </div>
 
       <div
         aria-busy={saveMutation.isPending}
-        className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+        className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-6"
       >
         {settingsQuery.isError ? (
           <div>
@@ -128,7 +128,7 @@ export default function NotificationSettings({
           </p>
         ) : (
           <>
-            <div className="divide-y divide-border">
+            <div className="space-y-5">
               {options.map((option) => {
                 const enabled = settings[option.key];
                 const labelId =
@@ -139,7 +139,7 @@ export default function NotificationSettings({
                 return (
                   <div
                     key={option.key}
-                    className="flex items-center justify-between gap-5 py-5 first:pt-0 last:pb-0"
+                    className="flex items-start justify-between gap-5"
                   >
                     <div className="min-w-0">
                       <p
@@ -173,7 +173,7 @@ export default function NotificationSettings({
                     >
                       <span
                         aria-hidden="true"
-                        className={`size-5 rounded-full bg-white shadow-sm motion-safe:transition-transform ${
+                        className={`size-5 rounded-full bg-white shadow-xs motion-safe:transition-transform ${
                           enabled
                             ? "translate-x-5"
                             : "translate-x-0.5"

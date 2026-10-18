@@ -11,7 +11,7 @@ export default function SecuritySettings({
   return (
     <section
       aria-labelledby="security-heading"
-      className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
+      className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
     >
       <div>
         <div className="flex items-center gap-3">
@@ -35,19 +35,19 @@ export default function SecuritySettings({
 
           <h2
             id="security-heading"
-            className="text-base font-semibold text-foreground"
+            className="text-sm font-semibold text-foreground"
           >
             Privacy &amp; Security
           </h2>
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Keep your account secure and review your active
           session.
         </p>
       </div>
 
-      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-6">
         <ChangePasswordForm userId={userId} />
 
         <section
@@ -56,12 +56,12 @@ export default function SecuritySettings({
         >
           <h3
             id="active-session-heading"
-            className="text-base font-semibold text-foreground"
+            className="text-sm font-semibold text-foreground"
           >
             Active session
           </h3>
 
-          <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-4 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <span
                 aria-hidden="true"
@@ -98,7 +98,7 @@ export default function SecuritySettings({
                   </span>
                 </div>
 
-                <p className="mt-1 text-xs leading-6 text-muted">
+                <p className="mt-1 text-sm leading-5 text-muted">
                   You are signed in on this browser.
                 </p>
               </div>

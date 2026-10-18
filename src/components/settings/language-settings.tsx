@@ -10,7 +10,7 @@ export default function LanguageSettings() {
   return (
     <section
       aria-labelledby={headingId}
-      className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
+      className="grid gap-4 border-b border-border pb-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
     >
       <div>
         <div className="flex items-center gap-3">
@@ -41,12 +41,12 @@ export default function LanguageSettings() {
           </h2>
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           The language used throughout the interface.
         </p>
       </div>
 
-      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-6">
         <div className="max-w-80">
           <label
             htmlFor={selectId}
@@ -59,14 +59,14 @@ export default function LanguageSettings() {
             id={selectId}
             defaultValue="en"
             aria-describedby={descriptionId}
-            className="mt-2 min-h-10 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="mt-1 min-h-10 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <option value="en">English</option>
           </select>
 
           <p
             id={descriptionId}
-            className="mt-2 text-xs leading-6 text-muted"
+            className="mt-2 text-xs leading-5 text-muted"
           >
             More languages are coming soon.
           </p>
