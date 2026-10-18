@@ -11,6 +11,23 @@ import {
   type AssignmentDisplayStatus,
 } from "@/lib/assignment-status";
 
+function SelectChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="pointer-events-none absolute right-3 top-3 size-4 text-muted"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 type AssignmentsListProps = {
   userId: string;
 };
@@ -30,9 +47,7 @@ const tabs: {
 const controlClassName =
   "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export default function AssignmentsList({
-  userId,
-}: AssignmentsListProps) {
+export default function AssignmentsList({ userId }: AssignmentsListProps) {
   const searchParams = useSearchParams();
   const assignmentsQuery = useAssignments(userId);
   const coursesQuery = useCourses();
@@ -52,15 +67,9 @@ export default function AssignmentsList({
   const requestedDue = searchParams.get("due") ?? "";
 
   const selectedDue =
-    requestedDue === "7" || requestedDue === "30"
-      ? requestedDue
-      : "";
+    requestedDue === "7" || requestedDue === "30" ? requestedDue : "";
 
-  function updateFilter(
-    key: string,
-    value: string,
-    replace = false,
-  ) {
+  function updateFilter(key: string, value: string, replace = false) {
     const url = new URL(window.location.href);
 
     if (!value || (key === "status" && value === "all")) {
@@ -76,8 +85,7 @@ export default function AssignmentsList({
     }
   }
 
-  const isFetching =
-    assignmentsQuery.isFetching || coursesQuery.isFetching;
+  const isFetching = assignmentsQuery.isFetching || coursesQuery.isFetching;
 
   if (assignmentsQuery.isError || coursesQuery.isError) {
     return (
@@ -85,9 +93,7 @@ export default function AssignmentsList({
         role="alert"
         className="rounded-2xl border border-border bg-surface p-6"
       >
-        <h2 className="font-semibold">
-          Assignments are unavailable
-        </h2>
+        <h2 className="font-semibold">Assignments are unavailable</h2>
 
         <p className="mt-2 text-sm text-muted">
           We could not load your assignments and course details.
@@ -108,11 +114,7 @@ export default function AssignmentsList({
     );
   }
 
-  if (
-    assignmentsQuery.isPending ||
-    coursesQuery.isPending ||
-    now === null
-  ) {
+  if (assignmentsQuery.isPending || coursesQuery.isPending || now === null) {
     return (
       <div role="status" className="space-y-4">
         <span className="sr-only">Loading assignments...</span>
@@ -135,10 +137,7 @@ export default function AssignmentsList({
   );
 
   const courseNames = new Map(
-    coursesQuery.data.map((course) => [
-      course.id,
-      course.title,
-    ]),
+    coursesQuery.data.map((course) => [course.id, course.title]),
   );
 
   const assignmentCourseIds = new Set(
@@ -147,9 +146,7 @@ export default function AssignmentsList({
 
   const courseOptions = coursesQuery.data
     .filter((course) => assignmentCourseIds.has(course.id))
-    .sort((first, second) =>
-      first.title.localeCompare(second.title),
-    );
+    .sort((first, second) => first.title.localeCompare(second.title));
 
   const counts = {
     all: assignments.length,
@@ -172,16 +169,12 @@ export default function AssignmentsList({
         return false;
       }
 
-      if (
-        selectedCourse &&
-        assignment.courseId !== selectedCourse
-      ) {
+      if (selectedCourse && assignment.courseId !== selectedCourse) {
         return false;
       }
 
       const searchableText =
-        `${assignment.title} ${courseNames.get(assignment.courseId) ?? ""}`
-          .toLowerCase();
+        `${assignment.title} ${courseNames.get(assignment.courseId) ?? ""}`.toLowerCase();
 
       if (query && !searchableText.includes(query)) {
         return false;
@@ -191,11 +184,7 @@ export default function AssignmentsList({
         const dueTime = Date.parse(assignment.dueDate);
         const limit = now + Number(selectedDue) * 86_400_000;
 
-        if (
-          !Number.isFinite(dueTime) ||
-          dueTime < now ||
-          dueTime > limit
-        ) {
+        if (!Number.isFinite(dueTime) || dueTime < now || dueTime > limit) {
           return false;
         }
       }
@@ -227,7 +216,7 @@ export default function AssignmentsList({
       <div
         role="group"
         aria-label="Filter assignments by status"
-        className="flex gap-4 overflow-x-auto border-b border-border"
+        className="flex gap-3 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
       >
         {tabs.map((tab) => {
           const isSelected = selectedStatus === tab.value;
@@ -281,15 +270,13 @@ export default function AssignmentsList({
             id="assignment-search"
             type="search"
             value={search}
-            onChange={(event) =>
-              updateFilter("q", event.target.value, true)
-            }
+            onChange={(event) => updateFilter("q", event.target.value, true)}
             placeholder="Search assignments or courses..."
             className={`${controlClassName} pl-9 placeholder:text-muted`}
           />
         </div>
 
-        <div>
+        <div className="relative">
           <label htmlFor="assignment-course" className="sr-only">
             Filter by course
           </label>
@@ -297,10 +284,8 @@ export default function AssignmentsList({
           <select
             id="assignment-course"
             value={selectedCourse}
-            onChange={(event) =>
-              updateFilter("course", event.target.value)
-            }
-            className={controlClassName}
+            onChange={(event) => updateFilter("course", event.target.value)}
+            className={`${controlClassName} appearance-none pr-9`}
           >
             <option value="">All courses</option>
 
@@ -310,9 +295,10 @@ export default function AssignmentsList({
               </option>
             ))}
           </select>
+          <SelectChevron />
         </div>
 
-        <div>
+        <div className="relative">
           <label htmlFor="assignment-due" className="sr-only">
             Filter by due date
           </label>
@@ -320,21 +306,19 @@ export default function AssignmentsList({
           <select
             id="assignment-due"
             value={selectedDue}
-            onChange={(event) =>
-              updateFilter("due", event.target.value)
-            }
-            className={controlClassName}
+            onChange={(event) => updateFilter("due", event.target.value)}
+            className={`${controlClassName} appearance-none pr-9`}
           >
             <option value="">Any due date</option>
             <option value="7">Next 7 days</option>
             <option value="30">Next 30 days</option>
           </select>
+          <SelectChevron />
         </div>
       </div>
 
       <p role="status" className="sr-only">
-        Showing {visibleAssignments.length} of{" "}
-        {assignments.length} assignments
+        Showing {visibleAssignments.length} of {assignments.length} assignments
       </p>
 
       {visibleAssignments.length > 0 ? (

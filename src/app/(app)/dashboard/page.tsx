@@ -16,21 +16,18 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const firstName =
-    user.fullName.trim().split(/\s+/)[0] || "learner";
+  const firstName = user.fullName.trim().split(/\s+/)[0] || "learner";
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6 sm:space-y-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:gap-4 sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-            Welcome back, {firstName}!{" "}
-            <span aria-hidden="true">👋</span>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Welcome back, {firstName}! <span aria-hidden="true">👋</span>
           </h1>
 
-          <p className="mt-2 text-base leading-7 text-muted">
-            Here&apos;s what&apos;s happening with your learning
-            journey today.
+          <p className="mt-2 text-sm leading-5 sm:text-base sm:leading-7 text-muted">
+            Here&apos;s what&apos;s happening with your learning journey today.
           </p>
         </div>
 

@@ -23,11 +23,7 @@ type AchievementIconName =
   | "timer"
   | "graduate";
 
-function AchievementIcon({
-  name,
-}: {
-  name: AchievementIconName;
-}) {
+function AchievementIcon({ name }: { name: AchievementIconName }) {
   return (
     <svg
       aria-hidden="true"
@@ -140,8 +136,7 @@ function getStudyTotals(
     const timestamp = Date.parse(`${day}T12:00:00Z`);
 
     currentStreak =
-      previousDay !== null &&
-      timestamp - previousDay === 86_400_000
+      previousDay !== null && timestamp - previousDay === 86_400_000
         ? currentStreak + 1
         : 1;
 
@@ -165,9 +160,7 @@ export default function ProfileAchievements({
   const now = useCurrentTime();
 
   const hasError =
-    dashboard.isError ||
-    assignmentsQuery.isError ||
-    studyQuery.isError;
+    dashboard.isError || assignmentsQuery.isError || studyQuery.isError;
 
   const isPending =
     dashboard.isPending ||
@@ -194,10 +187,7 @@ export default function ProfileAchievements({
         aria-labelledby={headingId}
         className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6"
       >
-        <h2
-          id={headingId}
-          className="text-base font-semibold text-foreground"
-        >
+        <h2 id={headingId} className="text-base font-semibold text-foreground">
           Achievements
         </h2>
 
@@ -223,11 +213,7 @@ export default function ProfileAchievements({
     );
   }
 
-  const study = getStudyTotals(
-    studyQuery.data ?? [],
-    userId,
-    now,
-  );
+  const study = getStudyTotals(studyQuery.data ?? [], userId, now);
 
   const onTimeAssignments = new Set(
     (assignmentsQuery.data ?? [])
@@ -345,32 +331,25 @@ export default function ProfileAchievements({
             Achievements
           </h2>
 
-          <p className="mt-1 text-sm leading-6 text-muted">
+          <p className="mt-1 text-sm leading-5 text-muted sm:leading-6">
             Milestones earned along your learning journey
           </p>
         </div>
 
-        <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+        <span className="max-w-20 shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold leading-4 text-primary sm:max-w-none">
           {unlockedCount}/8 unlocked
         </span>
       </div>
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {achievements.map((achievement) => {
-          const unlocked =
-            achievement.value >= achievement.target;
+          const unlocked = achievement.value >= achievement.target;
 
-          const value = Math.min(
-            achievement.value,
-            achievement.target,
-          );
+          const value = Math.min(achievement.value, achievement.target);
 
-          const progress =
-            (value / achievement.target) * 100;
+          const progress = (value / achievement.target) * 100;
 
-          const displayValue = Number(
-            value.toFixed(1),
-          );
+          const displayValue = Number(value.toFixed(1));
 
           return (
             <li
@@ -400,13 +379,7 @@ export default function ProfileAchievements({
                       strokeWidth={1.75}
                       className="size-3"
                     >
-                      <rect
-                        x="5"
-                        y="10"
-                        width="14"
-                        height="11"
-                        rx="2"
-                      />
+                      <rect x="5" y="10" width="14" height="11" rx="2" />
                       <path d="M8 10V6a4 4 0 0 1 8 0v4" />
                     </svg>
                   </span>

@@ -24,10 +24,7 @@ import {
   shiftCalendarDay,
   type CalendarView,
 } from "@/lib/calendar-view";
-import type {
-  CalendarEvent,
-  CalendarEventType,
-} from "@/types/calendar-event";
+import type { CalendarEvent, CalendarEventType } from "@/types/calendar-event";
 
 import { useState } from "react";
 import CalendarEventDialog from "@/components/calendar/calendar-event-dialog";
@@ -72,8 +69,9 @@ export default function CalendarAgenda({
   initialMonth,
 }: CalendarAgendaProps) {
   const searchParams = useSearchParams();
-    const [selectedEvent, setSelectedEvent] =
-    useState<CalendarEvent | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
+    null,
+  );
   const eventsQuery = useCalendarEvents(userId);
   const now = useCurrentTime();
 
@@ -92,22 +90,15 @@ export default function CalendarAgenda({
 
   const requestedDay = searchParams.get("day");
 
-  const selectedDay = isValidCalendarDay(
-    requestedDay,
-    selectedMonth,
-  )
+  const selectedDay = isValidCalendarDay(requestedDay, selectedMonth)
     ? requestedDay
     : null;
 
-  const today = now === null
-    ? null
-    : getCalendarDay(new Date(now));
+  const today = now === null ? null : getCalendarDay(new Date(now));
 
   const anchorDay =
     selectedDay ??
-    (today?.startsWith(`${selectedMonth}-`)
-      ? today
-      : `${selectedMonth}-01`);
+    (today?.startsWith(`${selectedMonth}-`) ? today : `${selectedMonth}-01`);
 
   function updateCalendar(
     month: string,
@@ -170,10 +161,7 @@ export default function CalendarAgenda({
   function showToday() {
     const date = new Date();
 
-    updateCalendar(
-      getCalendarMonth(date),
-      getCalendarDay(date),
-    );
+    updateCalendar(getCalendarMonth(date), getCalendarDay(date));
   }
 
   if (eventsQuery.isError) {
@@ -182,9 +170,7 @@ export default function CalendarAgenda({
         role="alert"
         className="rounded-2xl border border-border bg-surface p-6"
       >
-        <p className="text-sm text-muted">
-          We could not load your calendar.
-        </p>
+        <p className="text-sm text-muted">We could not load your calendar.</p>
 
         <button
           type="button"
@@ -209,28 +195,22 @@ export default function CalendarAgenda({
   const events = eventsQuery.data
     .filter(
       (event) =>
-        event.userId === userId &&
-        Number.isFinite(Date.parse(event.start)),
+        event.userId === userId && Number.isFinite(Date.parse(event.start)),
     )
     .sort(
-      (first, second) =>
-        Date.parse(first.start) - Date.parse(second.start),
+      (first, second) => Date.parse(first.start) - Date.parse(second.start),
     );
 
   const detailDay =
-    selectedView === "day" ? anchorDay : selectedDay;
+    selectedView === "day"
+      ? anchorDay
+      : (selectedDay ?? (selectedView === "month" ? anchorDay : null));
 
   const dayEvents = detailDay
-    ? events.filter((event) =>
-        eventOccursOnDay(event, detailDay),
-      )
+    ? events.filter((event) => eventOccursOnDay(event, detailDay))
     : [];
 
-  const title = getCalendarTitle(
-    selectedView,
-    selectedMonth,
-    anchorDay,
-  );
+  const title = getCalendarTitle(selectedView, selectedMonth, anchorDay);
 
   return (
     <section aria-label="Learning calendar" className="space-y-5">
@@ -239,33 +219,21 @@ export default function CalendarAgenda({
           <button
             type="button"
             aria-label={`Previous ${selectedView}`}
-            disabled={
-              !isValidCalendarMonth(
-                getNavigationTarget(-1).month,
-              )
-            }
+            disabled={!isValidCalendarMonth(getNavigationTarget(-1).month)}
             onClick={() => navigate(-1)}
             className={buttonClassName}
           >
             <ArrowIcon />
           </button>
 
-          <button
-            type="button"
-            onClick={showToday}
-            className={buttonClassName}
-          >
+          <button type="button" onClick={showToday} className={buttonClassName}>
             Today
           </button>
 
           <button
             type="button"
             aria-label={`Next ${selectedView}`}
-            disabled={
-              !isValidCalendarMonth(
-                getNavigationTarget(1).month,
-              )
-            }
+            disabled={!isValidCalendarMonth(getNavigationTarget(1).month)}
             onClick={() => navigate(1)}
             className={buttonClassName}
           >
@@ -303,10 +271,7 @@ export default function CalendarAgenda({
         </div>
       </div>
 
-      <ul
-        aria-label="Event types"
-        className="flex flex-wrap gap-2"
-      >
+      <ul aria-label="Event types" className="flex flex-wrap gap-2">
         {eventTypes.map((type) => (
           <li
             key={type}
@@ -323,13 +288,13 @@ export default function CalendarAgenda({
       </ul>
 
       {selectedView === "month" && (
-          <CalendarMonthGrid
-            month={selectedMonth}
-            events={events}
-            selectedDay={selectedDay}
-            onSelectDay={selectDay}
-            onSelectEvent={setSelectedEvent}
-          />
+        <CalendarMonthGrid
+          month={selectedMonth}
+          events={events}
+          selectedDay={selectedDay ?? anchorDay}
+          onSelectDay={selectDay}
+          onSelectEvent={setSelectedEvent}
+        />
       )}
 
       {selectedView === "week" && (
@@ -341,17 +306,23 @@ export default function CalendarAgenda({
         />
       )}
 
-      {detailDay && (
-        selectedView === "day" && dayEvents.length === 0 ? (
+      {detailDay &&
+        (selectedView === "day" && dayEvents.length === 0 ? (
           <CalendarEmptyDay />
         ) : (
-          <CalendarDayEvents
-            day={detailDay}
-            events={dayEvents}
-            onSelectEvent={setSelectedEvent}
-          />
-        )
-      )}
+          <div
+            className={
+              selectedView === "month" && !selectedDay ? "md:hidden" : undefined
+            }
+          >
+            <CalendarDayEvents
+              day={detailDay}
+              events={dayEvents}
+              onSelectEvent={setSelectedEvent}
+              compact={selectedView === "month"}
+            />
+          </div>
+        ))}
       {selectedEvent && (
         <CalendarEventDialog
           key={selectedEvent.id}

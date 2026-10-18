@@ -11,17 +11,13 @@ type AccountMenuProps = {
   user: Pick<User, "fullName" | "role" | "avatar">;
 };
 
-export default function AccountMenu({
-  user,
-}: AccountMenuProps) {
+export default function AccountMenu({ user }: AccountMenuProps) {
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
-  const [failedAvatar, setFailedAvatar] = useState<string | null>(
-    null,
-  );
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
 
   const avatar = user.avatar.trim();
 
@@ -29,8 +25,7 @@ export default function AccountMenu({
     /^https?:\/\//i.test(avatar) ||
     (avatar.startsWith("/") && !avatar.startsWith("//"));
 
-  const showAvatar =
-    hasValidAvatar && failedAvatar !== avatar;
+  const showAvatar = hasValidAvatar && failedAvatar !== avatar;
 
   const initials =
     user.fullName
@@ -66,10 +61,7 @@ export default function AccountMenu({
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener(
-        "pointerdown",
-        handlePointerDown,
-      );
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen]);
@@ -86,7 +78,7 @@ export default function AccountMenu({
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={() => setIsOpen((current) => !current)}
-        className="flex min-w-0 items-center gap-2.5 rounded-sm border-l border-border pl-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        className="flex min-w-0 items-center gap-2.5 rounded-sm text-left sm:border-l sm:border-border sm:pl-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
       >
         <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-xs font-semibold text-primary">
           {showAvatar ? (
@@ -122,7 +114,7 @@ export default function AccountMenu({
           strokeWidth={1.75}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`size-4 shrink-0 text-muted motion-safe:transition-transform ${
+          className={`hidden size-4 shrink-0 text-muted sm:block motion-safe:transition-transform ${
             isOpen ? "rotate-180" : ""
           }`}
         >
@@ -140,9 +132,7 @@ export default function AccountMenu({
               {user.fullName}
             </p>
 
-            <p className="mt-1 text-xs capitalize text-muted">
-              {user.role}
-            </p>
+            <p className="mt-1 text-xs capitalize text-muted">{user.role}</p>
           </div>
 
           <nav aria-label="Account navigation" className="p-2">

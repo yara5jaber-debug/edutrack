@@ -1,5 +1,7 @@
 "use client";
 
+import CalendarMobileMonth from "@/components/calendar/calendar-mobile-month";
+
 import { useCurrentTime } from "@/hooks/use-current-time";
 import { getCalendarDay } from "@/lib/calendar-date";
 import {
@@ -35,8 +37,7 @@ export default function CalendarMonthGrid({
   onSelectEvent,
 }: CalendarMonthGridProps) {
   const now = useCurrentTime();
-  const today =
-    now === null ? null : getCalendarDay(new Date(now));
+  const today = now === null ? null : getCalendarDay(new Date(now));
 
   const firstDate = new Date(`${month}-01T12:00:00Z`);
   const offset = (firstDate.getUTCDay() + 6) % 7;
@@ -45,15 +46,12 @@ export default function CalendarMonthGrid({
   lastDate.setUTCMonth(lastDate.getUTCMonth() + 1);
   lastDate.setUTCDate(0);
 
-  const weekCount = Math.ceil(
-    (offset + lastDate.getUTCDate()) / 7,
-  );
+  const weekCount = Math.ceil((offset + lastDate.getUTCDate()) / 7);
 
   const sortedEvents = [...events]
     .filter((event) => Number.isFinite(Date.parse(event.start)))
     .sort(
-      (first, second) =>
-        Date.parse(first.start) - Date.parse(second.start),
+      (first, second) => Date.parse(first.start) - Date.parse(second.start),
     );
 
   return (
@@ -61,11 +59,18 @@ export default function CalendarMonthGrid({
       aria-label="Monthly calendar"
       className="overflow-hidden rounded-2xl border border-border bg-surface"
     >
+      <CalendarMobileMonth
+        month={month}
+        events={sortedEvents}
+        selectedDay={selectedDay}
+        today={today}
+        onSelectDay={onSelectDay}
+      />
       <div
         role="region"
-        aria-label="Calendar; scroll horizontally on small screens"
+        aria-label="Calendar event grid"
         tabIndex={0}
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary"
+        className="hidden overflow-x-auto md:block focus-visible:outline-2 focus-visible:outline-primary"
       >
         <table className="w-full min-w-[700px] table-fixed border-collapse">
           <caption className="sr-only">
@@ -94,13 +99,10 @@ export default function CalendarMonthGrid({
                 {weekdays.map((weekday, weekdayIndex) => {
                   const date = new Date(firstDate);
 
-                  date.setUTCDate(
-                    1 - offset + weekIndex * 7 + weekdayIndex,
-                  );
+                  date.setUTCDate(1 - offset + weekIndex * 7 + weekdayIndex);
 
                   const dayKey = date.toISOString().slice(0, 10);
-                  const isOutsideMonth =
-                    dayKey.slice(0, 7) !== month;
+                  const isOutsideMonth = dayKey.slice(0, 7) !== month;
 
                   const dayEvents = sortedEvents.filter((event) =>
                     eventOccursOnDay(event, dayKey),
@@ -154,9 +156,7 @@ export default function CalendarMonthGrid({
                                   calendarEventStyles[event.type].badge
                                 }`}
                               >
-                                <span className="mr-1 opacity-80">
-                                  {time}
-                                </span>
+                                <span className="mr-1 opacity-80">{time}</span>
 
                                 {event.title}
                               </button>

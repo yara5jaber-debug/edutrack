@@ -22,11 +22,11 @@ export default async function CalendarPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Calendar
         </h1>
 
-        <p className="mt-2 text-base text-muted">
+        <p className="mt-2 text-sm sm:text-base text-muted">
           Classes, deadlines, workshops and exams in one place.
         </p>
       </header>
@@ -38,10 +38,7 @@ export default async function CalendarPage() {
           </p>
         }
       >
-        <CalendarAgenda
-          userId={user.id}
-          initialMonth={initialMonth}
-        />
+        <CalendarAgenda userId={user.id} initialMonth={initialMonth} />
       </Suspense>
     </div>
   );

@@ -11,7 +11,7 @@ const cardClassName =
   "relative overflow-hidden rounded-3xl bg-[linear-gradient(120deg,#5634ff_0%,#8b20ff_48%,#3831ad_100%)] p-6 text-white shadow-lg shadow-violet-600/20 sm:p-8";
 
 const buttonClassName =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-base font-medium sm:text-sm sm:font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 
 function PlayIcon() {
   return (
@@ -36,9 +36,7 @@ export default function ContinueLearningCard({
           Your learning journey
         </p>
 
-        <h2 className="mt-3 text-2xl font-bold">
-          Ready for your next course?
-        </h2>
+        <h2 className="mt-3 text-2xl font-bold">Ready for your next course?</h2>
 
         <p className="mt-3 text-sm leading-7 text-white/80">
           Explore the library to find your next learning opportunity.
@@ -74,8 +72,7 @@ export default function ContinueLearningCard({
           backgroundImage:
             "radial-gradient(circle, rgb(255 255 255 / 20%) 1px, transparent 1px)",
           backgroundSize: "18px 18px",
-          maskImage:
-            "linear-gradient(to right, transparent 30%, black 100%)",
+          maskImage: "linear-gradient(to right, transparent 30%, black 100%)",
         }}
       />
 
@@ -92,7 +89,7 @@ export default function ContinueLearningCard({
             {item.course.title}
           </h2>
 
-          <p className="mt-2 text-sm font-medium leading-6 sm:text-base">
+          <p className="mt-2 text-base font-medium leading-6">
             Up next: Lesson {lesson.order}
             {" · "}
             {lesson.title}
@@ -114,7 +111,6 @@ export default function ContinueLearningCard({
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3 2" />
               </svg>
-
               {lesson.duration} min
             </span>
           </p>
@@ -157,7 +153,6 @@ export default function ContinueLearningCard({
               className={`${buttonClassName} border border-white/20 bg-white/10 hover:bg-white/20`}
             >
               Course overview
-
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"

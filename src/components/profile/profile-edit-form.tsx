@@ -117,13 +117,8 @@ export default function ProfileEditForm({
         aria-busy={isSubmitting}
         className="mt-5"
       >
-        <fieldset
-          disabled={isSubmitting}
-          className="min-w-0 space-y-5"
-        >
-          <legend className="sr-only">
-            Edit your personal information
-          </legend>
+        <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
+          <legend className="sr-only">Edit your personal information</legend>
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="min-w-0">
@@ -213,10 +208,7 @@ export default function ProfileEditForm({
               className={`${inputClassName} min-h-28 resize-y leading-6`}
             />
 
-            <p
-              id={`${formId}-bio-count`}
-              className="mt-1 text-xs text-muted"
-            >
+            <p id={`${formId}-bio-count`} className="mt-1 text-xs text-muted">
               {(bioValue ?? "").length}/280 characters
             </p>
 
@@ -249,20 +241,11 @@ export default function ProfileEditForm({
             </p>
           )}
 
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-            <button
-              type="button"
-              onClick={cancelChanges}
-              disabled={!isDirty || isSubmitting}
-              className="min-h-10 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-muted shadow-sm transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
-            >
-              Cancel
-            </button>
-
+          <div className="flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:justify-end">
             <button
               type="submit"
               disabled={!isDirty || isSubmitting}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+              className="w-full sm:order-2 sm:w-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
             >
               <svg
                 aria-hidden="true"
@@ -279,6 +262,15 @@ export default function ProfileEditForm({
               </svg>
 
               {isSubmitting ? "Saving..." : "Save changes"}
+            </button>
+
+            <button
+              type="button"
+              onClick={cancelChanges}
+              disabled={!isDirty || isSubmitting}
+              className="w-full sm:order-1 sm:w-auto min-h-10 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-muted shadow-sm transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+            >
+              Cancel
             </button>
           </div>
         </fieldset>

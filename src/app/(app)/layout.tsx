@@ -49,9 +49,7 @@ function Brand({ sidebar = false }: { sidebar?: boolean }) {
   );
 }
 
-export default async function AppLayout({
-  children,
-}: AppLayoutProps) {
+export default async function AppLayout({ children }: AppLayoutProps) {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -115,7 +113,7 @@ export default async function AppLayout({
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1400px] px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-8"
+          className="mx-auto w-full max-w-[1400px] px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-8"
         >
           {children}
         </main>

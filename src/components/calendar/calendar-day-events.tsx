@@ -4,6 +4,7 @@ import { calendarEventStyles } from "@/lib/calendar-presentation";
 import type { CalendarEvent } from "@/types/calendar-event";
 
 type CalendarDayEventsProps = {
+  compact?: boolean;
   day: string;
   events: CalendarEvent[];
   onSelectEvent: (event: CalendarEvent) => void;
@@ -27,20 +28,31 @@ export default function CalendarDayEvents({
   day,
   events,
   onSelectEvent,
+  compact = false,
 }: CalendarDayEventsProps) {
-  const dayLabel = dayFormatter.format(
-    new Date(`${day}T12:00:00Z`),
-  );
+  const dayLabel = dayFormatter.format(new Date(`${day}T12:00:00Z`));
 
   return (
     <section
       aria-label={`Events for ${dayLabel}`}
-      className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
+      className={
+        compact
+          ? "space-y-3 md:rounded-2xl md:border md:border-border md:bg-surface md:p-6"
+          : "rounded-2xl border border-border bg-surface p-4 sm:p-6"
+      }
     >
+      {compact && (
+        <h3 className="text-sm font-semibold text-foreground md:hidden">
+          {new Intl.DateTimeFormat("en-US", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(`${day}T12:00:00Z`))}
+        </h3>
+      )}
       {events.length === 0 ? (
-        <p className="text-sm text-muted">
-          No events on this day.
-        </p>
+        <p className="text-sm text-muted">No events on this day.</p>
       ) : (
         <ul className="space-y-3">
           {events.map((event) => {
@@ -49,8 +61,7 @@ export default function CalendarDayEvents({
             const end = new Date(event.end);
 
             const hasEnd =
-              Number.isFinite(end.getTime()) &&
-              end.getTime() > start.getTime();
+              Number.isFinite(end.getTime()) && end.getTime() > start.getTime();
 
             return (
               <li key={event.id}>
@@ -60,7 +71,9 @@ export default function CalendarDayEvents({
                   aria-haspopup="dialog"
                   className="flex min-h-16 w-full items-stretch gap-3 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4"
                 >
-                  <span className="w-20 shrink-0 text-xs leading-5 text-muted sm:w-28">
+                  <span
+                    className={`${compact ? "w-[min(8rem,48%)]" : "w-20"} shrink-0 text-xs leading-5 text-muted sm:w-28`}
+                  >
                     <time dateTime={event.start}>
                       {timeFormatter.format(start)}
                     </time>
@@ -97,20 +110,8 @@ export default function CalendarDayEvents({
                           strokeLinejoin="round"
                           className="size-3.5 shrink-0"
                         >
-                          <rect
-                            x="5"
-                            y="4"
-                            width="14"
-                            height="17"
-                            rx="2"
-                          />
-                          <rect
-                            x="9"
-                            y="2"
-                            width="6"
-                            height="4"
-                            rx="1"
-                          />
+                          <rect x="5" y="4" width="14" height="17" rx="2" />
+                          <rect x="9" y="2" width="6" height="4" rx="1" />
                           <path d="m9 13 2 2 4-4" />
                         </svg>
 
