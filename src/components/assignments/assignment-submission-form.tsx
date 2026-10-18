@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
+import SubmissionFilePicker from "@/components/assignments/submission-file-picker";
 import { validateSubmissionFiles } from "@/lib/validations/submission";
 import { completeAssignment } from "@/services/assignment-service";
 import { createSubmission } from "@/services/submission-service";
@@ -16,12 +17,24 @@ type AssignmentSubmissionFormProps = {
   initialSubmission: Submission | null;
 };
 
-function formatExtension(extension: string) {
-  return extension.startsWith(".") ? extension : `.${extension}`;
-}
+const COMMENT_LIMIT = 500;
 
-function formatFileSize(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+function UploadIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+    >
+      <path d="M12 21V11m-4 4 4-4 4 4" />
+      <path d="M6 17a5 5 0 1 1 1-9 6 6 0 0 1 11 1 4 4 0 0 1 0 8" />
+    </svg>
+  );
 }
 
 export default function AssignmentSubmissionForm({
@@ -32,11 +45,7 @@ export default function AssignmentSubmissionForm({
   const router = useRouter();
   const queryClient = useQueryClient();
   const formId = useId();
-
-  const filesId = `${formId}-files`;
-  const filesHelpId = `${formId}-files-help`;
-  const commentId = `${formId}-comment`;
-  const commentHelpId = `${formId}-comment-help`;
+  const submittingRef = useRef(false);
 
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState(
@@ -51,16 +60,35 @@ export default function AssignmentSubmissionForm({
   const fieldsLocked =
     isSubmitting || Boolean(savedSubmission) || isDone;
 
-  const displayedFiles = savedSubmission?.files ?? files;
+  function changeFiles(nextFiles: File[]) {
+    if (fieldsLocked) {
+      return;
+    }
 
-  const acceptedTypes = assignment.acceptedFileTypes.map(
-    formatExtension,
-  );
+    if (nextFiles.length === 0) {
+      setFiles([]);
+      setError("");
+      return;
+    }
+
+    const fileError = validateSubmissionFiles(
+      nextFiles,
+      assignment,
+    );
+
+    if (fileError) {
+      setError(fileError);
+      return;
+    }
+
+    setFiles(nextFiles);
+    setError("");
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isSubmitting || isDone) {
+    if (submittingRef.current || isDone) {
       return;
     }
 
@@ -76,12 +104,13 @@ export default function AssignmentSubmissionForm({
         return;
       }
 
-      if (comment.trim().length > 2000) {
-        setError("Your comment must not exceed 2000 characters.");
+      if (comment.length > COMMENT_LIMIT) {
+        setError("Your comment must not exceed 500 characters.");
         return;
       }
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -112,6 +141,16 @@ export default function AssignmentSubmissionForm({
       );
 
       setIsDone(true);
+      router.refresh();
+    } catch {
+      setError(
+        submission
+          ? "Your submission was saved, but the assignment status could not be updated. Retry the status update."
+          : "We could not confirm your submission. Refresh and check submission history before retrying.",
+      );
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
 
       void Promise.all([
         queryClient.invalidateQueries({
@@ -122,161 +161,130 @@ export default function AssignmentSubmissionForm({
           exact: true,
         }),
       ]);
-
-      router.refresh();
-    } catch {
-      setError(
-        submission
-          ? "Your submission was saved, but the assignment status could not be updated. Retry the status update."
-          : "We could not confirm your submission. Check your connection and refresh to check the submission history before retrying.",
-      );
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
   return (
     <section
-      aria-labelledby="submit-assignment-heading"
-      className="overflow-hidden rounded-2xl border border-border bg-surface"
+      aria-labelledby={`${formId}-heading`}
+      className="rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-8"
     >
-      <div className="border-b border-border p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-          Share your work
-        </p>
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <UploadIcon />
+        </span>
 
-        <h2
-          id="submit-assignment-heading"
-          className="mt-2 text-xl font-semibold text-foreground"
-        >
-          Submit assignment
-        </h2>
+        <div>
+          <h2
+            id={`${formId}-heading`}
+            className="text-base font-semibold text-foreground"
+          >
+            Submit your work
+          </h2>
 
-        <p className="mt-3 text-sm leading-7 text-muted">
-          Demo submission: only file names, sizes, and types are
-          saved. File contents are not uploaded.
-        </p>
+          <p className="mt-1 text-sm text-muted">
+            Add your files to complete this assignment.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2 text-xs">
+        {assignment.acceptedFileTypes.map((type) => (
+          <span
+            key={type}
+            className="rounded-md bg-background px-2 py-1 uppercase"
+          >
+            {type.startsWith(".") ? type : `.${type}`}
+          </span>
+        ))}
+
+        <span className="rounded-md bg-primary/10 px-2 py-1 text-primary">
+          Up to {assignment.maxFiles}{" "}
+          {assignment.maxFiles === 1 ? "file" : "files"}
+        </span>
+
+        <span className="rounded-md bg-primary/10 px-2 py-1 text-primary">
+          Max {assignment.maxFileSizeMb} MB each
+        </span>
       </div>
 
       <form
         noValidate
         onSubmit={handleSubmit}
         aria-busy={isSubmitting}
-        className="space-y-5 p-5 sm:p-6"
+        className="mt-5 space-y-5"
       >
-        <fieldset
-          disabled={fieldsLocked}
-          className="min-w-0 space-y-6"
-        >
-          <legend className="sr-only">
-            Submission files and comment
-          </legend>
-
-          <div className="rounded-xl border border-dashed border-border bg-background p-4 sm:p-5">
-            <label
-              htmlFor={filesId}
-              className="block text-sm font-semibold text-foreground"
-            >
-              Select your files
-            </label>
-
-            <input
-              id={filesId}
-              type="file"
-              multiple={assignment.maxFiles > 1}
-              accept={acceptedTypes.join(",")}
-              aria-describedby={filesHelpId}
-              onChange={(event) => {
-                setFiles(Array.from(event.target.files ?? []));
-                setError("");
-              }}
-              className="mt-3 block w-full min-w-0 rounded-xl border border-border bg-surface p-3 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-            />
-
-            <div
-              id={filesHelpId}
-              className="mt-3 space-y-1 text-xs leading-6 text-muted"
-            >
-              <p>
-                Up to {assignment.maxFiles}{" "}
-                {assignment.maxFiles === 1 ? "file" : "files"},
-                {" "}{assignment.maxFileSizeMb} MB per file.
-              </p>
-
-              <p className="wrap-break-word">
-                Accepted types: {acceptedTypes.join(", ")}
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor={commentId}
-                className="text-sm font-medium text-foreground"
-              >
-                Comment
-              </label>
-
-              <span className="text-xs text-muted">Optional</span>
-            </div>
-
-            <textarea
-              id={commentId}
-              value={comment}
-              maxLength={2000}
-              rows={5}
-              aria-describedby={commentHelpId}
-              onChange={(event) => {
-                setComment(event.target.value);
-                setError("");
-              }}
-              placeholder="Explain your approach or add a note about your work..."
-              className="mt-3 w-full resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm leading-7 text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60"
-            />
-
-            <p
-              id={commentHelpId}
-              className="mt-2 text-right text-xs text-muted tabular-nums"
-            >
-              {comment.length} / 2000 characters
-            </p>
-          </div>
-        </fieldset>
-
-        {displayedFiles.length > 0 && (
-          <section aria-labelledby={`${formId}-files-heading`}>
-            <h3
-              id={`${formId}-files-heading`}
-              className="text-sm font-semibold text-foreground"
-            >
-              {savedSubmission ? "Saved files" : "Selected files"}
-              {" "}({displayedFiles.length})
+        {savedSubmission ? (
+          <div className="rounded-xl border border-border bg-background p-4">
+            <h3 className="text-sm font-semibold">
+              Saved files
             </h3>
 
             <ul className="mt-3 space-y-2">
-              {displayedFiles.map((file, index) => (
+              {savedSubmission.files.map((file, index) => (
                 <li
                   key={`${file.name}-${index}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-4"
+                  className="wrap-anywhere text-sm text-muted"
                 >
-                  <span className="min-w-0 flex-1 wrap-anywhere text-sm font-medium text-foreground">
-                    {file.name}
-                  </span>
-
-                  <span className="shrink-0 text-xs text-muted tabular-nums">
-                    {formatFileSize(file.size)}
-                  </span>
+                  {file.name}
+                  {" · "}
+                  {(file.size / (1024 * 1024)).toFixed(2)} MB
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
+        ) : (
+          <SubmissionFilePicker
+            assignment={assignment}
+            files={files}
+            disabled={fieldsLocked}
+            onFilesChange={changeFiles}
+          />
         )}
 
-        {savedSubmission && !isDone && (
+        <div>
+          <label
+            htmlFor={`${formId}-comment`}
+            className="text-sm font-medium text-foreground"
+          >
+            Comment for your instructor{" "}
+            <span className="font-normal text-muted">
+              (optional)
+            </span>
+          </label>
+
+          <textarea
+            id={`${formId}-comment`}
+            value={comment}
+            maxLength={COMMENT_LIMIT}
+            disabled={fieldsLocked}
+            rows={4}
+            aria-describedby={`${formId}-comment-count`}
+            onChange={(event) => {
+              setComment(event.target.value);
+              setError("");
+            }}
+            placeholder="Anything your instructor should know about this submission?"
+            className="mt-2 block min-h-28 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2.5 text-sm leading-6 text-foreground shadow-sm placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+          />
+
+          <p
+            id={`${formId}-comment-count`}
+            className="mt-2 text-right text-xs text-muted tabular-nums"
+          >
+            {comment.length}/{COMMENT_LIMIT}
+          </p>
+        </div>
+
+        <p className="text-xs leading-5 text-muted">
+          Demo: file names, sizes, and types are saved.
+          File contents are not uploaded.
+        </p>
+
+        {savedSubmission && !isDone && !isSubmitting && (
           <p
             role="status"
-            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800"
+            className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400"
           >
             Your submission is saved. Only the assignment status
             remains to be updated.
@@ -286,7 +294,7 @@ export default function AssignmentSubmissionForm({
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"
+            className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-400"
           >
             {error}
           </p>
@@ -295,25 +303,51 @@ export default function AssignmentSubmissionForm({
         {isDone && (
           <p
             role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-700"
+            className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400"
           >
-            Your demo submission has been saved successfully.
+            Your submission has been saved successfully.
           </p>
         )}
 
-        <div className="border-t border-border pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+          <p role="status" className="text-xs text-muted">
+            {isSubmitting
+              ? "Saving your submission..."
+              : !savedSubmission && files.length === 0
+                ? "Add at least one file to submit."
+                : ""}
+          </p>
+
           <button
             type="submit"
-            disabled={isSubmitting || isDone}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            disabled={
+              isSubmitting ||
+              isDone ||
+              (!savedSubmission && files.length === 0)
+            }
+            className="ml-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4"
+            >
+              <path d="m22 2-7 20-4-9-9-4 20-7Z" />
+              <path d="M22 2 11 13" />
+            </svg>
+
             {isSubmitting
               ? "Saving..."
               : isDone
                 ? "Submitted"
                 : savedSubmission
                   ? "Retry status update"
-                  : "Submit demo"}
+                  : "Submit assignment"}
           </button>
         </div>
       </form>

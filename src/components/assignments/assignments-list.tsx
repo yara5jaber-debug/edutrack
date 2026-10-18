@@ -1,345 +1,372 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import AssignmentsTable from "@/components/assignments/assignments-table";
 import { useAssignments } from "@/hooks/use-assignments";
+import { useCourses } from "@/hooks/use-courses";
+import { useCurrentTime } from "@/hooks/use-current-time";
+import {
+  getAssignmentDisplayStatus,
+  type AssignmentDisplayStatus,
+} from "@/lib/assignment-status";
 
 type AssignmentsListProps = {
   userId: string;
 };
 
-type AssignmentFilter = "all" | "pending" | "completed";
+type AssignmentFilter = "all" | AssignmentDisplayStatus;
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Hebron",
-});
+const tabs: {
+  value: AssignmentFilter;
+  label: string;
+}[] = [
+  { value: "all", label: "All" },
+  { value: "pending", label: "Pending" },
+  { value: "completed", label: "Completed" },
+  { value: "overdue", label: "Overdue" },
+];
 
-const focusClassName =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const controlClassName =
+  "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export default function AssignmentsList({
   userId,
 }: AssignmentsListProps) {
   const searchParams = useSearchParams();
-
-  const {
-    data: assignments,
-    isPending,
-    isError,
-    isFetching,
-    refetch,
-  } = useAssignments(userId);
+  const assignmentsQuery = useAssignments(userId);
+  const coursesQuery = useCourses();
+  const now = useCurrentTime();
 
   const requestedStatus = searchParams.get("status");
 
-  const selectedFilter: AssignmentFilter =
-    requestedStatus === "pending" || requestedStatus === "completed"
+  const selectedStatus: AssignmentFilter =
+    requestedStatus === "pending" ||
+    requestedStatus === "completed" ||
+    requestedStatus === "overdue"
       ? requestedStatus
       : "all";
 
-  function selectFilter(filter: AssignmentFilter) {
-    if (filter === selectedFilter) {
-      return;
-    }
+  const search = searchParams.get("q") ?? "";
+  const selectedCourse = searchParams.get("course") ?? "";
+  const requestedDue = searchParams.get("due") ?? "";
 
+  const selectedDue =
+    requestedDue === "7" || requestedDue === "30"
+      ? requestedDue
+      : "";
+
+  function updateFilter(
+    key: string,
+    value: string,
+    replace = false,
+  ) {
     const url = new URL(window.location.href);
 
-    if (filter === "all") {
-      url.searchParams.delete("status");
+    if (!value || (key === "status" && value === "all")) {
+      url.searchParams.delete(key);
     } else {
-      url.searchParams.set("status", filter);
+      url.searchParams.set(key, value);
+    }
+
+    if (replace) {
+      window.history.replaceState(null, "", url.toString());
+    } else {
+      window.history.pushState(null, "", url.toString());
+    }
+  }
+
+  const isFetching =
+    assignmentsQuery.isFetching || coursesQuery.isFetching;
+
+  if (assignmentsQuery.isError || coursesQuery.isError) {
+    return (
+      <section
+        role="alert"
+        className="rounded-2xl border border-border bg-surface p-6"
+      >
+        <h2 className="font-semibold">
+          Assignments are unavailable
+        </h2>
+
+        <p className="mt-2 text-sm text-muted">
+          We could not load your assignments and course details.
+        </p>
+
+        <button
+          type="button"
+          disabled={isFetching}
+          onClick={() => {
+            void assignmentsQuery.refetch();
+            void coursesQuery.refetch();
+          }}
+          className="mt-4 min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+        >
+          {isFetching ? "Trying again..." : "Try again"}
+        </button>
+      </section>
+    );
+  }
+
+  if (
+    assignmentsQuery.isPending ||
+    coursesQuery.isPending ||
+    now === null
+  ) {
+    return (
+      <div role="status" className="space-y-4">
+        <span className="sr-only">Loading assignments...</span>
+
+        <div
+          aria-hidden="true"
+          className="h-10 rounded-lg bg-border/50 motion-safe:animate-pulse"
+        />
+
+        <div
+          aria-hidden="true"
+          className="h-80 rounded-2xl bg-border/40 motion-safe:animate-pulse"
+        />
+      </div>
+    );
+  }
+
+  const assignments = assignmentsQuery.data.filter(
+    (assignment) => assignment.userId === userId,
+  );
+
+  const courseNames = new Map(
+    coursesQuery.data.map((course) => [
+      course.id,
+      course.title,
+    ]),
+  );
+
+  const assignmentCourseIds = new Set(
+    assignments.map((assignment) => assignment.courseId),
+  );
+
+  const courseOptions = coursesQuery.data
+    .filter((course) => assignmentCourseIds.has(course.id))
+    .sort((first, second) =>
+      first.title.localeCompare(second.title),
+    );
+
+  const counts = {
+    all: assignments.length,
+    pending: 0,
+    completed: 0,
+    overdue: 0,
+  };
+
+  for (const assignment of assignments) {
+    counts[getAssignmentDisplayStatus(assignment, now)] += 1;
+  }
+
+  const query = search.trim().toLowerCase();
+
+  const visibleAssignments = assignments
+    .filter((assignment) => {
+      const status = getAssignmentDisplayStatus(assignment, now);
+
+      if (selectedStatus !== "all" && status !== selectedStatus) {
+        return false;
+      }
+
+      if (
+        selectedCourse &&
+        assignment.courseId !== selectedCourse
+      ) {
+        return false;
+      }
+
+      const searchableText =
+        `${assignment.title} ${courseNames.get(assignment.courseId) ?? ""}`
+          .toLowerCase();
+
+      if (query && !searchableText.includes(query)) {
+        return false;
+      }
+
+      if (selectedDue) {
+        const dueTime = Date.parse(assignment.dueDate);
+        const limit = now + Number(selectedDue) * 86_400_000;
+
+        if (
+          !Number.isFinite(dueTime) ||
+          dueTime < now ||
+          dueTime > limit
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    })
+    .sort((first, second) => {
+      const firstTime = Date.parse(first.dueDate);
+      const secondTime = Date.parse(second.dueDate);
+
+      return (
+        (Number.isFinite(firstTime) ? firstTime : Infinity) -
+        (Number.isFinite(secondTime) ? secondTime : Infinity)
+      );
+    });
+
+  function clearFilters() {
+    const url = new URL(window.location.href);
+
+    for (const key of ["status", "q", "course", "due"]) {
+      url.searchParams.delete(key);
     }
 
     window.history.pushState(null, "", url.toString());
   }
 
-  if (isError) {
-    return (
-      <div
-        role="alert"
-        className="rounded-2xl border border-red-200 bg-red-50 p-6"
-      >
-        <h2 className="font-semibold text-red-800">
-          Assignments are unavailable
-        </h2>
-
-        <p className="mt-2 text-sm leading-6 text-red-700">
-          We could not load your assignments. Please try again.
-        </p>
-
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className={`mt-4 min-h-11 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 ${focusClassName}`}
-        >
-          {isFetching ? "Trying again..." : "Try again"}
-        </button>
-      </div>
-    );
-  }
-
-  if (isPending) {
-    return (
-      <div role="status">
-        <span className="sr-only">
-          Loading your assignments...
-        </span>
-
-        <div
-          aria-hidden="true"
-          className="grid gap-5 lg:grid-cols-2"
-        >
-          {Array.from({ length: 4 }, (_, index) => (
-            <div
-              key={index}
-              className="space-y-5 rounded-2xl border border-border bg-surface p-6 motion-safe:animate-pulse"
-            >
-              <div className="h-6 w-24 rounded-full bg-border/60" />
-              <div className="h-6 w-3/4 rounded bg-border/60" />
-              <div className="h-16 rounded-xl bg-border/40" />
-              <div className="h-11 rounded-xl bg-border/40" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const allAssignments = assignments ?? [];
-
-  const pendingCount = allAssignments.filter(
-    (assignment) => assignment.status === "pending",
-  ).length;
-
-  const completedCount = allAssignments.filter(
-    (assignment) => assignment.status === "completed",
-  ).length;
-
-  const filters: {
-    value: AssignmentFilter;
-    label: string;
-    count: number;
-  }[] = [
-    {
-      value: "all",
-      label: "All assignments",
-      count: allAssignments.length,
-    },
-    {
-      value: "pending",
-      label: "Pending",
-      count: pendingCount,
-    },
-    {
-      value: "completed",
-      label: "Completed",
-      count: completedCount,
-    },
-  ];
-
-  const visibleAssignments = allAssignments.filter(
-    (assignment) =>
-      selectedFilter === "all" ||
-      assignment.status === selectedFilter,
-  );
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div
         role="group"
         aria-label="Filter assignments by status"
-        className="flex flex-wrap gap-3 rounded-2xl border border-border bg-surface p-4"
+        className="flex gap-4 overflow-x-auto border-b border-border"
       >
-        {filters.map((filter) => {
-          const isSelected = selectedFilter === filter.value;
+        {tabs.map((tab) => {
+          const isSelected = selectedStatus === tab.value;
 
           return (
             <button
-              key={filter.value}
+              key={tab.value}
               type="button"
-              onClick={() => selectFilter(filter.value)}
               aria-pressed={isSelected}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${focusClassName} ${
+              onClick={() => updateFilter("status", tab.value)}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${
                 isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted hover:bg-background hover:text-foreground"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted hover:text-foreground"
               }`}
             >
-              {filter.label}
+              {tab.label}
 
               <span
                 className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                  isSelected
-                    ? "bg-white/20"
-                    : "bg-background text-foreground"
+                  isSelected ? "bg-primary/10" : "bg-border/20"
                 }`}
               >
-                {filter.count}
+                {counts[tab.value]}
               </span>
             </button>
           );
         })}
       </div>
 
-      <p role="status" className="text-sm text-muted">
-        Showing{" "}
-        <span className="font-semibold text-foreground">
-          {visibleAssignments.length}
-        </span>{" "}
-        of {allAssignments.length} assignments
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_208px_208px]">
+        <div className="relative">
+          <label htmlFor="assignment-search" className="sr-only">
+            Search assignments or courses
+          </label>
+
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            className="pointer-events-none absolute left-3 top-3 size-4 text-muted"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+
+          <input
+            id="assignment-search"
+            type="search"
+            value={search}
+            onChange={(event) =>
+              updateFilter("q", event.target.value, true)
+            }
+            placeholder="Search assignments or courses..."
+            className={`${controlClassName} pl-9 placeholder:text-muted`}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="assignment-course" className="sr-only">
+            Filter by course
+          </label>
+
+          <select
+            id="assignment-course"
+            value={selectedCourse}
+            onChange={(event) =>
+              updateFilter("course", event.target.value)
+            }
+            className={controlClassName}
+          >
+            <option value="">All courses</option>
+
+            {courseOptions.map((course) => (
+              <option key={course.id} value={course.id}>
+                {course.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="assignment-due" className="sr-only">
+            Filter by due date
+          </label>
+
+          <select
+            id="assignment-due"
+            value={selectedDue}
+            onChange={(event) =>
+              updateFilter("due", event.target.value)
+            }
+            className={controlClassName}
+          >
+            <option value="">Any due date</option>
+            <option value="7">Next 7 days</option>
+            <option value="30">Next 30 days</option>
+          </select>
+        </div>
+      </div>
+
+      <p role="status" className="sr-only">
+        Showing {visibleAssignments.length} of{" "}
+        {assignments.length} assignments
       </p>
 
-      {visibleAssignments.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-border bg-surface px-6 py-10 text-center">
-          <h2 className="text-lg font-semibold text-foreground">
-            {allAssignments.length === 0
+      {visibleAssignments.length > 0 ? (
+        <AssignmentsTable
+          assignments={visibleAssignments}
+          courseNames={courseNames}
+          now={now}
+        />
+      ) : (
+        <section className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
+          <h2 className="text-lg font-semibold">
+            {assignments.length === 0
               ? "No assignments yet"
               : "No matching assignments"}
           </h2>
 
-          <p className="mt-3 text-sm leading-7 text-muted">
-            {allAssignments.length === 0
+          <p className="mt-2 text-sm text-muted">
+            {assignments.length === 0
               ? "Your assignments will appear here when available."
-              : "There are no assignments with this status."}
+              : "Try another search or clear your filters."}
           </p>
 
-          {selectedFilter !== "all" && (
+          {assignments.length > 0 && (
             <button
               type="button"
-              onClick={() => selectFilter("all")}
-              className={`mt-5 rounded text-sm font-medium text-primary hover:underline ${focusClassName}`}
+              onClick={clearFilters}
+              className="mt-4 min-h-11 rounded-lg px-3 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
-              Show all assignments
+              Clear filters
             </button>
           )}
         </section>
-      ) : (
-        <ul className="grid gap-5 lg:grid-cols-2">
-          {visibleAssignments.map((assignment) => {
-            const isCompleted = assignment.status === "completed";
-            const assignmentHref =
-              `/assignments/${encodeURIComponent(assignment.id)}`;
-
-            return (
-              <li key={assignment.id} className="min-w-0">
-                <article className="learning-card flex h-full flex-col rounded-2xl border border-border bg-surface p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${
-                        isCompleted
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {isCompleted ? "Completed" : "Pending"}
-                    </span>
-
-                    <span className="rounded-full bg-background px-3 py-1 text-xs font-medium text-muted">
-                      {assignment.points} points
-                    </span>
-                  </div>
-
-                  <h2 className="mt-4 wrap-break-word text-lg font-semibold leading-7 text-foreground">
-                    <Link
-                      href={assignmentHref}
-                      className={`rounded hover:text-primary ${focusClassName}`}
-                    >
-                      {assignment.title}
-                    </Link>
-                  </h2>
-
-                  <p className="mt-3 wrap-break-word text-sm leading-7 text-muted">
-                    {assignment.description}
-                  </p>
-
-                  <div className="mt-5 rounded-xl bg-background p-4">
-                    <p className="text-xs text-muted">
-                      Submission deadline
-                    </p>
-
-                    <p className="mt-1 text-sm font-semibold text-foreground">
-                      <time dateTime={assignment.dueDate}>
-                        {dateFormatter.format(
-                          new Date(assignment.dueDate),
-                        )}
-                      </time>
-                    </p>
-                  </div>
-
-                  <details className="mt-5 rounded-xl border border-border p-4">
-                    <summary
-                      className={`cursor-pointer text-sm font-medium text-foreground ${focusClassName}`}
-                    >
-                      Assignment requirements
-                    </summary>
-
-                    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted marker:text-primary">
-                      {assignment.requirements.map(
-                        (requirement, index) => (
-                          <li
-                            key={`${assignment.id}-${index}`}
-                            className="wrap-break-word"
-                          >
-                            {requirement}
-                          </li>
-                        ),
-                      )}
-                    </ul>
-
-                    <div className="mt-4 space-y-1 text-xs leading-6 text-muted">
-                      <p>
-                        Accepted files:{" "}
-                        {assignment.acceptedFileTypes
-                          .map((type) =>
-                            type.startsWith(".") ? type : `.${type}`,
-                          )
-                          .join(", ")}
-                      </p>
-
-                      <p>Maximum files: {assignment.maxFiles}</p>
-
-                      <p>
-                        Maximum size per file:{" "}
-                        {assignment.maxFileSizeMb} MB
-                      </p>
-                    </div>
-                  </details>
-
-                  <div className="mt-auto pt-5">
-                    <Link
-                      href={assignmentHref}
-                      className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${focusClassName} ${
-                        isCompleted
-                          ? "border border-border text-foreground hover:bg-background"
-                          : "bg-primary text-primary-foreground hover:bg-primary-hover"
-                      }`}
-                    >
-                      {isCompleted
-                        ? "View assignment"
-                        : "Open assignment"}
-
-                      <span className="sr-only">
-                        : {assignment.title}
-                      </span>
-                    </Link>
-
-                    <Link
-                      href={`/courses/${encodeURIComponent(assignment.courseId)}`}
-                      className={`mt-4 inline-block rounded text-sm font-medium text-primary hover:underline ${focusClassName}`}
-                    >
-                      Open related course
-                    </Link>
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
       )}
     </div>
   );

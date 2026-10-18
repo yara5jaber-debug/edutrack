@@ -20,11 +20,11 @@ export default async function AssignmentsPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          My assignments
+          Assignments
         </h1>
 
-        <p className="mt-2 text-muted">
-          Review your tasks, requirements, and submission deadlines.
+        <p className="mt-2 text-base text-muted">
+          Track and manage your assignments.
         </p>
       </header>
 
