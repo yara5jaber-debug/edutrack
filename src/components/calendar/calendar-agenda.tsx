@@ -1,10 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import CalendarDayEvents from "@/components/calendar/calendar-day-events";
+import CalendarEmptyDay from "@/components/calendar/calendar-empty-day";
 import CalendarMonthGrid from "@/components/calendar/calendar-month-grid";
+import CalendarWeekGrid from "@/components/calendar/calendar-week-grid";
 import { useCalendarEvents } from "@/hooks/use-calendar-events";
+import { useCurrentTime } from "@/hooks/use-current-time";
 import {
   getCalendarDay,
   getCalendarMonth,
@@ -12,62 +15,80 @@ import {
   isValidCalendarMonth,
   shiftCalendarMonth,
 } from "@/lib/calendar-date";
-import type { CalendarEventType } from "@/types/calendar-event";
+import {
+  calendarEventStyles,
+  eventOccursOnDay,
+} from "@/lib/calendar-presentation";
+import {
+  getCalendarTitle,
+  shiftCalendarDay,
+  type CalendarView,
+} from "@/lib/calendar-view";
+import type {
+  CalendarEvent,
+  CalendarEventType,
+} from "@/types/calendar-event";
+
+import { useState } from "react";
+import CalendarEventDialog from "@/components/calendar/calendar-event-dialog";
 
 type CalendarAgendaProps = {
   userId: string;
   initialMonth: string;
 };
 
-const eventLabels: Record<CalendarEventType, string> = {
-  class: "Live class",
-  assignment: "Assignment deadline",
-  exam: "Exam",
-  meeting: "Meeting",
-  workshop: "Workshop",
-};
+const eventTypes: CalendarEventType[] = [
+  "class",
+  "assignment",
+  "workshop",
+  "meeting",
+  "exam",
+];
 
-const eventColors: Record<CalendarEventType, string> = {
-  class: "bg-blue-50 text-blue-700",
-  assignment: "bg-amber-50 text-amber-700",
-  exam: "bg-red-50 text-red-700",
-  meeting: "bg-purple-50 text-purple-700",
-  workshop: "bg-emerald-50 text-emerald-700",
-};
+const views: CalendarView[] = ["month", "week", "day"];
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Hebron",
-});
+const buttonClassName =
+  "inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-3 text-sm font-medium shadow-sm transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40";
 
-const timeFormatter = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Hebron",
-});
+function ArrowIcon({ next = false }: { next?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4"
+    >
+      <path d={next ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
+    </svg>
+  );
+}
 
-const monthTitleFormatter = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const navigationButtonClassName =
-  "min-h-11 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors enabled:hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40";
 export default function CalendarAgenda({
   userId,
   initialMonth,
 }: CalendarAgendaProps) {
   const searchParams = useSearchParams();
+    const [selectedEvent, setSelectedEvent] =
+    useState<CalendarEvent | null>(null);
+  const eventsQuery = useCalendarEvents(userId);
+  const now = useCurrentTime();
 
   const requestedMonth = searchParams.get("month");
 
   const selectedMonth = isValidCalendarMonth(requestedMonth)
     ? requestedMonth
     : initialMonth;
+
+  const requestedView = searchParams.get("view");
+
+  const selectedView: CalendarView =
+    requestedView === "week" || requestedView === "day"
+      ? requestedView
+      : "month";
 
   const requestedDay = searchParams.get("day");
 
@@ -78,45 +99,30 @@ export default function CalendarAgenda({
     ? requestedDay
     : null;
 
-  const {
-    data: events,
-    isPending,
-    isError,
-    isFetching,
-    refetch,
-  } = useCalendarEvents(userId);
+  const today = now === null
+    ? null
+    : getCalendarDay(new Date(now));
 
-  function selectMonth(month: string) {
+  const anchorDay =
+    selectedDay ??
+    (today?.startsWith(`${selectedMonth}-`)
+      ? today
+      : `${selectedMonth}-01`);
+
+  function updateCalendar(
+    month: string,
+    day: string | null,
+    view: CalendarView = selectedView,
+  ) {
     if (!isValidCalendarMonth(month)) {
       return;
     }
 
-    if (month === selectedMonth && !searchParams.has("day")) {
-      return;
-    }
-
     const url = new URL(window.location.href);
-
     url.searchParams.set("month", month);
-    url.searchParams.delete("day");
+    url.searchParams.set("view", view);
 
-    window.history.pushState(null, "", url.toString());
-  }
-
-  function selectDay(day: string | null) {
-    if (day !== null && !isValidCalendarDay(day, selectedMonth)) {
-      return;
-    }
-
-    if (day === selectedDay) {
-      return;
-    }
-
-    const url = new URL(window.location.href);
-
-    url.searchParams.set("month", selectedMonth);
-
-    if (day) {
+    if (day && isValidCalendarDay(day, month)) {
       url.searchParams.set("day", day);
     } else {
       url.searchParams.delete("day");
@@ -125,7 +131,74 @@ export default function CalendarAgenda({
     window.history.pushState(null, "", url.toString());
   }
 
-  if (isPending) {
+  function selectDay(day: string) {
+    const month = day.slice(0, 7);
+
+    if (isValidCalendarDay(day, month)) {
+      updateCalendar(month, day);
+    }
+  }
+
+  function selectView(view: CalendarView) {
+    updateCalendar(selectedMonth, anchorDay, view);
+  }
+
+  function getNavigationTarget(direction: -1 | 1) {
+    if (selectedView === "month") {
+      return {
+        month: shiftCalendarMonth(selectedMonth, direction),
+        day: null,
+      };
+    }
+
+    const day = shiftCalendarDay(
+      anchorDay,
+      direction * (selectedView === "week" ? 7 : 1),
+    );
+
+    return {
+      month: day.slice(0, 7),
+      day,
+    };
+  }
+
+  function navigate(direction: -1 | 1) {
+    const target = getNavigationTarget(direction);
+    updateCalendar(target.month, target.day);
+  }
+
+  function showToday() {
+    const date = new Date();
+
+    updateCalendar(
+      getCalendarMonth(date),
+      getCalendarDay(date),
+    );
+  }
+
+  if (eventsQuery.isError) {
+    return (
+      <section
+        role="alert"
+        className="rounded-2xl border border-border bg-surface p-6"
+      >
+        <p className="text-sm text-muted">
+          We could not load your calendar.
+        </p>
+
+        <button
+          type="button"
+          disabled={eventsQuery.isFetching}
+          onClick={() => void eventsQuery.refetch()}
+          className={`${buttonClassName} mt-4`}
+        >
+          {eventsQuery.isFetching ? "Trying again..." : "Try again"}
+        </button>
+      </section>
+    );
+  }
+
+  if (eventsQuery.isPending || now === null) {
     return (
       <p role="status" className="text-sm text-muted">
         Loading your calendar...
@@ -133,228 +206,158 @@ export default function CalendarAgenda({
     );
   }
 
-  if (isError) {
-    return (
-      <div
-        role="alert"
-        className="rounded-2xl border border-red-200 bg-red-50 p-6"
-      >
-        <p className="text-sm text-red-700">
-          We could not load your calendar. Please try again.
-        </p>
-
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-        >
-          {isFetching ? "Trying again..." : "Try again"}
-        </button>
-      </div>
+  const events = eventsQuery.data
+    .filter(
+      (event) =>
+        event.userId === userId &&
+        Number.isFinite(Date.parse(event.start)),
+    )
+    .sort(
+      (first, second) =>
+        Date.parse(first.start) - Date.parse(second.start),
     );
-  }
 
-  const monthEvents = (events ?? []).filter(
-    (event) =>
-      getCalendarMonth(new Date(event.start)) === selectedMonth,
-  );
+  const detailDay =
+    selectedView === "day" ? anchorDay : selectedDay;
 
-  const visibleEvents = selectedDay
-    ? monthEvents.filter(
-        (event) =>
-          getCalendarDay(new Date(event.start)) === selectedDay,
+  const dayEvents = detailDay
+    ? events.filter((event) =>
+        eventOccursOnDay(event, detailDay),
       )
-    : monthEvents;
+    : [];
 
-  const monthTitle = monthTitleFormatter.format(
-    new Date(`${selectedMonth}-01T12:00:00.000Z`),
+  const title = getCalendarTitle(
+    selectedView,
+    selectedMonth,
+    anchorDay,
   );
 
   return (
-    <section
-      aria-labelledby="agenda-heading"
-      className="min-w-0 space-y-6"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
+    <section aria-label="Learning calendar" className="space-y-5">
+      <div className="flex flex-col items-start gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            aria-label={`Previous ${selectedView}`}
+            disabled={
+              !isValidCalendarMonth(
+                getNavigationTarget(-1).month,
+              )
+            }
+            onClick={() => navigate(-1)}
+            className={buttonClassName}
+          >
+            <ArrowIcon />
+          </button>
+
+          <button
+            type="button"
+            onClick={showToday}
+            className={buttonClassName}
+          >
+            Today
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Next ${selectedView}`}
+            disabled={
+              !isValidCalendarMonth(
+                getNavigationTarget(1).month,
+              )
+            }
+            onClick={() => navigate(1)}
+            className={buttonClassName}
+          >
+            <ArrowIcon next />
+          </button>
+
           <h2
-            id="agenda-heading"
-            className="text-xl font-semibold text-foreground"
+            aria-live="polite"
+            className="ml-2 text-lg font-semibold text-foreground"
           >
-            {monthTitle}
+            {title}
           </h2>
-
-          <p className="mt-2 text-xs text-muted">
-            Times are shown in the Palestine time zone.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <button
-            type="button"
-            aria-label="Previous month"
-            disabled={selectedMonth === "1000-01"}
-            onClick={() =>
-              selectMonth(shiftCalendarMonth(selectedMonth, -1))
-            }
-            className={navigationButtonClassName}
-          >
-            ← Previous
-          </button>
-
-          <div>
-            <label
-              htmlFor="calendar-month"
-              className="mb-2 block text-xs font-medium text-muted"
+        <div
+          role="group"
+          aria-label="Calendar view"
+          className="inline-flex rounded-lg border border-border bg-background p-1"
+        >
+          {views.map((view) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={selectedView === view}
+              onClick={() => selectView(view)}
+              className={`min-h-8 rounded-md px-3 text-sm font-medium capitalize focus-visible:outline-2 focus-visible:outline-primary ${
+                selectedView === view
+                  ? "border border-border bg-surface text-foreground shadow-sm"
+                  : "border border-transparent text-muted hover:text-foreground"
+              }`}
             >
-              Select month
-            </label>
+              {view}
+            </button>
+          ))}
+        </div>
+      </div>
 
-            <input
-              id="calendar-month"
-              type="month"
-              min="1000-01"
-              max="9999-12"
-              value={selectedMonth}
-              onChange={(event) => selectMonth(event.target.value)}
-              className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      <ul
+        aria-label="Event types"
+        className="flex flex-wrap gap-2"
+      >
+        {eventTypes.map((type) => (
+          <li
+            key={type}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs"
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${calendarEventStyles[type].dot}`}
             />
-          </div>
 
-          <button
-            type="button"
-            aria-label="Next month"
-            disabled={selectedMonth === "9999-12"}
-            onClick={() =>
-              selectMonth(shiftCalendarMonth(selectedMonth, 1))
-            }
-            className={navigationButtonClassName}
-          >
-            Next →
-          </button>
+            {calendarEventStyles[type].label}
+          </li>
+        ))}
+      </ul>
 
-          <button
-            type="button"
-            onClick={() => selectMonth(initialMonth)}
-            className={navigationButtonClassName}
-          >
-            Current month
-          </button>
-        </div>
-      </div>
+      {selectedView === "month" && (
+          <CalendarMonthGrid
+            month={selectedMonth}
+            events={events}
+            selectedDay={selectedDay}
+            onSelectDay={selectDay}
+            onSelectEvent={setSelectedEvent}
+          />
+      )}
 
-      <CalendarMonthGrid
-        month={selectedMonth}
-        events={monthEvents}
-        selectedDay={selectedDay}
-        onSelectDay={selectDay}
-      />
+      {selectedView === "week" && (
+        <CalendarWeekGrid
+          day={anchorDay}
+          events={events}
+          onSelectDay={selectDay}
+          onSelectEvent={setSelectedEvent}
+        />
+      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm text-muted">
-          {visibleEvents.length} events
-          {selectedDay
-            ? ` on ${selectedDay}`
-            : ` in ${monthTitle}`}
-        </p>
-
-        {selectedDay && (
-          <button
-            type="button"
-            onClick={() => selectDay(null)}
-            className="text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            Show entire month
-          </button>
-        )}
-      </div>
-
-      {visibleEvents.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface p-8">
-          <h3 className="text-lg font-semibold text-foreground">
-            {selectedDay
-              ? "No events on this day"
-              : "No events this month"}
-          </h3>
-
-          <p className="mt-2 text-sm text-muted">
-            {selectedDay
-              ? "Select another day or show the entire month."
-              : "Choose another month to view your schedule."}
-          </p>
-        </div>
-      ) : (
-        <ol className="space-y-4">
-          {visibleEvents.map((event) => {
-            const start = new Date(event.start);
-            const end = new Date(event.end);
-
-            const hasEndTime =
-              end.getTime() !== start.getTime();
-
-            const endsOnAnotherDay =
-              getCalendarDay(start) !== getCalendarDay(end);
-
-            return (
-              <li key={event.id}>
-                <article className="grid gap-5 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[190px_minmax(0,1fr)] sm:p-6">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      <time dateTime={event.start}>
-                        {dateFormatter.format(start)}
-                      </time>
-                    </p>
-
-                    <p className="mt-2 text-sm text-muted">
-                      {timeFormatter.format(start)}
-
-                      {hasEndTime && (
-                        <>
-                          {" – "}
-                          <time dateTime={event.end}>
-                            {endsOnAnotherDay &&
-                              `${dateFormatter.format(end)}, `}
-                            {timeFormatter.format(end)}
-                          </time>
-                        </>
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="min-w-0">
-                    <span
-                      className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${eventColors[event.type]}`}
-                    >
-                      {eventLabels[event.type]}
-                    </span>
-
-                    <h3 className="mt-3 text-lg font-semibold text-foreground">
-                      {event.title}
-                    </h3>
-
-                    <p className="mt-2 text-sm leading-7 text-muted">
-                      {event.description}
-                    </p>
-
-                    <p className="mt-3 text-sm text-muted">
-                      Location: {event.location}
-                    </p>
-
-                    {event.courseId && (
-                      <Link
-                        href={`/courses/${encodeURIComponent(event.courseId)}`}
-                        className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
-                      >
-                        Open related course →
-                      </Link>
-                    )}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ol>
+      {detailDay && (
+        selectedView === "day" && dayEvents.length === 0 ? (
+          <CalendarEmptyDay />
+        ) : (
+          <CalendarDayEvents
+            day={detailDay}
+            events={dayEvents}
+            onSelectEvent={setSelectedEvent}
+          />
+        )
+      )}
+      {selectedEvent && (
+        <CalendarEventDialog
+          key={selectedEvent.id}
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+        />
       )}
     </section>
   );

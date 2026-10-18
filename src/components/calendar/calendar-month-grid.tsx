@@ -1,6 +1,12 @@
 "use client";
 
+import { useCurrentTime } from "@/hooks/use-current-time";
 import { getCalendarDay } from "@/lib/calendar-date";
+import {
+  calendarEventStyles,
+  calendarTimeFormatter,
+  eventOccursOnDay,
+} from "@/lib/calendar-presentation";
 import type { CalendarEvent } from "@/types/calendar-event";
 
 type CalendarMonthGridProps = {
@@ -8,86 +14,62 @@ type CalendarMonthGridProps = {
   events: CalendarEvent[];
   selectedDay: string | null;
   onSelectDay: (day: string) => void;
+  onSelectEvent: (event: CalendarEvent) => void;
 };
 
 const weekdays = [
-  "Sunday",
   "Monday",
   "Tuesday",
   "Wednesday",
   "Thursday",
   "Friday",
   "Saturday",
+  "Sunday",
 ];
-
-const eventColors = {
-  class: "bg-blue-50 text-blue-700",
-  assignment: "bg-amber-50 text-amber-700",
-  exam: "bg-red-50 text-red-700",
-  meeting: "bg-purple-50 text-purple-700",
-  workshop: "bg-emerald-50 text-emerald-700",
-} satisfies Record<CalendarEvent["type"], string>;
 
 export default function CalendarMonthGrid({
   month,
   events,
   selectedDay,
   onSelectDay,
+  onSelectEvent,
 }: CalendarMonthGridProps) {
-  const firstDate = new Date(`${month}-01T12:00:00.000Z`);
-  const firstWeekday = firstDate.getUTCDay();
+  const now = useCurrentTime();
+  const today =
+    now === null ? null : getCalendarDay(new Date(now));
+
+  const firstDate = new Date(`${month}-01T12:00:00Z`);
+  const offset = (firstDate.getUTCDay() + 6) % 7;
 
   const lastDate = new Date(firstDate);
   lastDate.setUTCMonth(lastDate.getUTCMonth() + 1);
   lastDate.setUTCDate(0);
 
-  const daysInMonth = lastDate.getUTCDate();
-
   const weekCount = Math.ceil(
-    (firstWeekday + daysInMonth) / 7,
+    (offset + lastDate.getUTCDate()) / 7,
   );
 
-  const eventsByDay = new Map<string, CalendarEvent[]>();
-
-  const sortedEvents = [...events].sort(
-    (first, second) =>
-      new Date(first.start).getTime() -
-      new Date(second.start).getTime(),
-  );
-
-  for (const event of sortedEvents) {
-    const day = getCalendarDay(new Date(event.start));
-    const dayEvents = eventsByDay.get(day) ?? [];
-
-    dayEvents.push(event);
-    eventsByDay.set(day, dayEvents);
-  }
+  const sortedEvents = [...events]
+    .filter((event) => Number.isFinite(Date.parse(event.start)))
+    .sort(
+      (first, second) =>
+        Date.parse(first.start) - Date.parse(second.start),
+    );
 
   return (
     <section
       aria-label="Monthly calendar"
-      className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
+      className="overflow-hidden rounded-2xl border border-border bg-surface"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <p className="text-sm font-semibold text-foreground">
-          Your monthly schedule
-        </p>
-
-        <p className="text-xs leading-6 text-muted">
-          Select a day to view its events.
-        </p>
-      </div>
-
       <div
         role="region"
-        aria-label="Calendar table; scroll horizontally on smaller screens"
+        aria-label="Calendar; scroll horizontally on small screens"
         tabIndex={0}
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary"
       >
         <table className="w-full min-w-[700px] table-fixed border-collapse">
           <caption className="sr-only">
-            Events calendar for {month}. Select a day to view
-            its events.
+            Calendar for {month}. Select an event to view details.
           </caption>
 
           <thead>
@@ -96,12 +78,9 @@ export default function CalendarMonthGrid({
                 <th
                   key={weekday}
                   scope="col"
-                  className="border-b border-border bg-background px-2 py-3 text-center text-xs font-semibold text-muted"
+                  className="border-b border-border bg-background px-3 py-2.5 text-left text-xs font-medium uppercase text-muted"
                 >
-                  <abbr
-                    title={weekday}
-                    className="no-underline"
-                  >
+                  <abbr title={weekday} className="no-underline">
                     {weekday.slice(0, 3)}
                   </abbr>
                 </th>
@@ -110,124 +89,99 @@ export default function CalendarMonthGrid({
           </thead>
 
           <tbody>
-            {Array.from(
-              { length: weekCount },
-              (_, weekIndex) => (
-                <tr key={weekIndex}>
-                  {Array.from(
-                    { length: 7 },
-                    (_, weekdayIndex) => {
-                      const cellIndex =
-                        weekIndex * 7 + weekdayIndex;
+            {Array.from({ length: weekCount }, (_, weekIndex) => (
+              <tr key={weekIndex}>
+                {weekdays.map((weekday, weekdayIndex) => {
+                  const date = new Date(firstDate);
 
-                      const dayNumber =
-                        cellIndex - firstWeekday + 1;
+                  date.setUTCDate(
+                    1 - offset + weekIndex * 7 + weekdayIndex,
+                  );
 
-                      if (
-                        dayNumber < 1 ||
-                        dayNumber > daysInMonth
-                      ) {
-                        return (
-                          <td
-                            key={weekdayIndex}
-                            className="h-36 border border-border bg-background/60"
-                          />
-                        );
-                      }
+                  const dayKey = date.toISOString().slice(0, 10);
+                  const isOutsideMonth =
+                    dayKey.slice(0, 7) !== month;
 
-                      const dayKey = `${month}-${String(
-                        dayNumber,
-                      ).padStart(2, "0")}`;
+                  const dayEvents = sortedEvents.filter((event) =>
+                    eventOccursOnDay(event, dayKey),
+                  );
 
-                      const dayEvents =
-                        eventsByDay.get(dayKey) ?? [];
+                  const isToday = dayKey === today;
 
-                      const isSelected =
-                        selectedDay === dayKey;
-
-                      const previewEvents =
-                        dayEvents.slice(0, 2);
-
-                      const remainingCount =
-                        dayEvents.length -
-                        previewEvents.length;
-
-                      return (
-                        <td
-                          key={weekdayIndex}
-                          className="border border-border p-0 align-top"
+                  return (
+                    <td
+                      key={weekday}
+                      className={`border border-border p-0 align-top ${
+                        selectedDay === dayKey
+                          ? "bg-primary/5"
+                          : isOutsideMonth
+                            ? "bg-background/60"
+                            : ""
+                      }`}
+                    >
+                      <div className="min-h-32 min-w-0 p-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onSelectDay(dayKey)}
+                          aria-pressed={selectedDay === dayKey}
+                          aria-current={isToday ? "date" : undefined}
+                          aria-label={`${dayKey}, ${dayEvents.length} events`}
+                          className={`mb-1 flex size-7 items-center justify-center rounded-full text-xs focus-visible:outline-2 focus-visible:outline-primary ${
+                            isToday
+                              ? "bg-primary font-semibold text-primary-foreground"
+                              : isOutsideMonth
+                                ? "text-muted hover:bg-primary/10"
+                                : "text-foreground hover:bg-primary/10"
+                          }`}
                         >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onSelectDay(dayKey)
-                            }
-                            aria-pressed={isSelected}
-                            aria-label={`${dayKey}, ${
-                              dayEvents.length
-                            } ${
-                              dayEvents.length === 1
-                                ? "event"
-                                : "events"
-                            }`}
-                            className={`flex min-h-36 w-full min-w-0 flex-col gap-2 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
-                              isSelected
-                                ? "bg-primary/10"
-                                : "hover:bg-background"
-                            }`}
-                          >
-                            <span
-                              className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                                isSelected
-                                  ? "bg-primary text-primary-foreground"
-                                  : "text-foreground"
-                              }`}
-                            >
-                              {dayNumber}
-                            </span>
+                          {date.getUTCDate()}
+                        </button>
 
-                            <span
-                              aria-hidden="true"
-                              className="flex w-full min-w-0 flex-col gap-1.5"
-                            >
-                              {previewEvents.map(
-                                (event) => (
-                                  <span
-                                    key={event.id}
-                                    title={event.title}
-                                    className={`block truncate rounded-md px-2 py-1 text-xs font-medium ${
-                                      eventColors[
-                                        event.type
-                                      ]
-                                    }`}
-                                  >
-                                    {event.title}
-                                  </span>
-                                ),
-                              )}
+                        <div className="flex min-w-0 flex-col gap-1">
+                          {dayEvents.slice(0, 3).map((event) => {
+                            const time = calendarTimeFormatter.format(
+                              new Date(event.start),
+                            );
 
-                              {remainingCount > 0 && (
-                                <span className="px-1 text-xs font-medium text-muted">
-                                  +{remainingCount} more
+                            return (
+                              <button
+                                key={event.id}
+                                type="button"
+                                onClick={() => onSelectEvent(event)}
+                                aria-label={`${time} ${event.title}, view details`}
+                                title={`${time} ${event.title}`}
+                                className={`block w-full truncate rounded-md border px-1 py-0.5 text-left text-xs leading-4 focus-visible:outline-2 focus-visible:outline-primary ${
+                                  calendarEventStyles[event.type].badge
+                                }`}
+                              >
+                                <span className="mr-1 opacity-80">
+                                  {time}
                                 </span>
-                              )}
-                            </span>
-                          </button>
-                        </td>
-                      );
-                    },
-                  )}
-                </tr>
-              ),
-            )}
+
+                                {event.title}
+                              </button>
+                            );
+                          })}
+
+                          {dayEvents.length > 3 && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectDay(dayKey)}
+                              className="rounded px-1 text-left text-xs text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                            >
+                              +{dayEvents.length - 3} more
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-
-      <p className="border-t border-border px-5 py-3 text-xs leading-6 text-muted">
-        Events appear on their start date. Select a day to
-        see the full details below.
-      </p>
     </section>
   );
 }

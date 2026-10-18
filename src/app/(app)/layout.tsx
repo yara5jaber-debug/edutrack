@@ -115,7 +115,7 @@ export default async function AppLayout({
         <main
           id="main-content"
           tabIndex={-1}
-          className="w-full px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-8"
+          className="mx-auto w-full max-w-[1400px] px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-8"
         >
           {children}
         </main>

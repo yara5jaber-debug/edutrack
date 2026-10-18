@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import CalendarAgenda from "@/components/calendar/calendar-agenda";
 import { getCalendarMonth } from "@/lib/calendar-date";
 import { getCurrentUser } from "@/lib/current-user";
-import PageHeader from "@/components/shared/page-header";
 
 export const metadata: Metadata = {
   title: "Calendar",
@@ -22,11 +21,16 @@ export default async function CalendarPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        eyebrow="Your schedule"
-         title="Learning calendar"
-         description="Keep track of your classes, deadlines, and upcoming learning activities."
-      />
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+          Calendar
+        </h1>
+
+        <p className="mt-2 text-base text-muted">
+          Classes, deadlines, workshops and exams in one place.
+        </p>
+      </header>
+
       <Suspense
         fallback={
           <p role="status" className="text-sm text-muted">
