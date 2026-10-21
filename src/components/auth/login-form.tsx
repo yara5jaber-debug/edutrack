@@ -23,6 +23,7 @@ export default function LoginForm() {
     handleSubmit,
     setError,
     clearErrors,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -201,6 +202,48 @@ export default function LoginForm() {
           {isSubmitting ? "Signing in..." : "Sign in"}
         </button>
       </fieldset>
+            <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-surface p-4">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          className="mt-0.5 size-4 shrink-0 text-primary"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v6M12 7h.01" />
+        </svg>
+
+        <div className="min-w-0 text-sm leading-6">
+          <p className="text-muted">
+            Demo account:{" "}
+            <span className="font-medium text-foreground">
+              sara@edutrack.dev / password123
+            </span>
+          </p>
+
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => {
+              clearFeedback();
+              setValue("email", "sara@edutrack.dev", {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+              setValue("password", "password123", {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }}
+            className="mt-1 rounded font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+          >
+            Use demo account
+          </button>
+        </div>
+      </div>
     </form>
   );
 }
